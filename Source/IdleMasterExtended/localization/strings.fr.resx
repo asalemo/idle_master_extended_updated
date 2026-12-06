@@ -416,4 +416,11 @@ celles-ci peuvent être utilisées par un pirate pour se connecter à votre comp
   <data name="queue_totals" xml:space="preserve"><value>Cartes confirmées : {0} · Jeux terminés : {1} · Lectures en échec : {2}</value></data>
   <data name="rotation_helper_reset" xml:space="preserve"><value>Mesure reprise après arrêt de l’auxiliaire</value></data>
   <data name="rotation_pause_reset" xml:space="preserve"><value>Mesure reprise après la pause</value></data>
+  <data name="private_game_skipped" xml:space="preserve"><value>Jeu ignoré car marqué privé dans Steam. Les jeux privés ne peuvent pas recevoir de cartes.</value></data>
+  <data name="privacy_unavailable" xml:space="preserve"><value>Impossible de vérifier la confidentialité des jeux sur Steam. Lancement différé.</value></data>
+  <data name="steam_remember_session" xml:space="preserve"><value>Mémoriser la session Steam sur ce PC</value></data>
+  <data name="steam_remember_failed" xml:space="preserve"><value>Impossible d’enregistrer, de restaurer ou d’effacer la session Steam mémorisée.</value></data>
+  <data name="privacy_unauthorized" xml:space="preserve"><value>Steam a refusé l’accès à la liste des jeux privés (HTTP 401).</value></data>
+  <data name="privacy_continue" xml:space="preserve"><value>Continuer sans vérifier la confidentialité (cette session)</value></data>
+  <data name="privacy_continued" xml:space="preserve"><value>Vérification ignorée pour cette session. La file peut inclure des jeux privés.</value></data>
 </root>

@@ -38,3 +38,32 @@ for ($i=1; $i -le 291; $i++) {
 if ($first -ne 1 -or $choose.Invoke($null,@($games,'mostcards',$true,$false))) { throw 'Unsafe or late startup choice' }
 $total = [int][Math]::Ceiling(291/30)
 "PASS: $($cases.Count) page fixtures and per-game accounting. Simulated first selection: $($total*200) ms before, $($first*200) ms after. Full scan: $total requests in both cases."
+
+$privacyParser = $app.GetType('IdleMasterExtended.CookieClient').GetMethod('ParsePrivateList',[Reflection.BindingFlags]'NonPublic,Static')
+$private = $privacyParser.Invoke($null, @( '{"response":{"private_apps":{"appids":[397270,397270]}}}' ))
+if ($private.Count -ne 1 -or !$private.Contains(397270)) { throw 'Private game missing from Steam list' }
+foreach ($json in @('{"response":{}}','{"response":{"private_apps":{"appids":["bad"]}}}')) {
+    if ($null -ne $privacyParser.Invoke($null,@($json))) { throw 'Unknown privacy treated as a known list' }
+}
+$empty = $privacyParser.Invoke($null,@('{"response":{"private_apps":{}}}'))
+if ($null -eq $empty -or $empty.Count -ne 0) { throw 'Valid empty private list rejected' }
+$formType = $app.GetType('IdleMasterExtended.frmMain')
+$form = [Runtime.Serialization.FormatterServices]::GetUninitializedObject($formType)
+$badges = [Activator]::CreateInstance([System.Collections.Generic.List`1].MakeGenericType($badgeType))
+foreach ($id in '397270','370460') { $badges.Add([Activator]::CreateInstance($badgeType,@($id,"Game $id",'4','3'))) }
+$form.AllBadges = $badges
+if (@($form.CanIdleBadges).Count -ne 0) { throw 'Game eligible before Steam privacy is known' }
+$formType.GetField('privateGames',$flags).SetValue($form,$private)
+$formType.GetField('privacyVerified',$flags).SetValue($form,$true)
+if ((@($form.CanIdleBadges).Count -ne 1) -or (@($form.CanIdleBadges)[0].AppId -ne 370460)) { throw 'Private game entered queue' }
+$formType.GetField('privacyVerified',$flags).SetValue($form,$false)
+$formType.GetField('continueWithoutPrivacy',$flags).SetValue($form,$true)
+if ((@($form.CanIdleBadges).Count -ne 1) -or (@($form.CanIdleBadges)[0].AppId -ne 370460)) { throw 'Opt-in lost known private exclusions' }
+'PASS: private, public, duplicate, empty and unavailable privacy list fixtures'
+
+$token = $app.GetType('IdleMasterExtended.CookieClient').GetMethod('GetCommunityWebToken',[Reflection.BindingFlags]'NonPublic,Static')
+$account = '76561198000000000'
+if ($token.Invoke($null,@($account,($account + '%7C%7Ca.b.c'))) -ne 'a.b.c') { throw 'Steam Community token rejected' }
+if ($null -ne $token.Invoke($null,@($account,'76561198000000001||a.b.c'))) { throw 'Token for another account accepted' }
+if ($null -ne $token.Invoke($null,@($account,($account + '||invalid')))) { throw 'Malformed web token accepted' }
+'PASS: Steam Community token format and account binding'

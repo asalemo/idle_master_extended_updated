@@ -1,5 +1,8 @@
 ﻿using System;
 using System.Net;
+using System.Collections.Generic;
+using System.Net.Http;
+using System.Web.Script.Serialization;
 using System.Text;
 using System.Threading.Tasks;
 using HtmlAgilityPack;
@@ -59,6 +62,58 @@ namespace IdleMasterExtended
                 if (attempt < count) await Task.Delay(TimeSpan.FromSeconds(1 << Math.Min(attempt, 4)));
             }
             return string.Empty;
+        }
+
+        private const string PrivateListApi = "https://api.steampowered.com/IAccountPrivateAppsService/GetPrivateAppList/v1/";
+
+        internal static HashSet<int> ParsePrivateList(string json)
+        {
+            var serializer = new JavaScriptSerializer();
+            var root = serializer.DeserializeObject(json) as Dictionary<string, object>;
+            if (root == null || !root.TryGetValue("response", out var envelope) || !(envelope is Dictionary<string, object> response) ||
+                !response.TryGetValue("private_apps", out var apps) || !(apps is Dictionary<string, object> list)) return null;
+            var ids = new HashSet<int>();
+            if (!list.TryGetValue("appids", out var value)) return ids;
+            if (!(value is object[] values)) return null;
+            foreach (var id in values)
+            {
+                if (!(id is int number) || number <= 0) return null;
+                ids.Add(number);
+            }
+            return ids;
+        }
+
+        internal static string GetCommunityWebToken(string steamId, string login)
+        {
+            if (string.IsNullOrEmpty(steamId) || string.IsNullOrEmpty(login)) return null;
+            // The chat token lacks permission to read account privacy. Use the Community web session token.
+            var parts = WebUtility.UrlDecode(login).Split(new[] { "||" }, StringSplitOptions.None);
+            return parts.Length == 2 && parts[0] == steamId &&
+                System.Text.RegularExpressions.Regex.IsMatch(parts[1], @"\A[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\z")
+                ? parts[1] : null;
+        }
+
+        internal static async Task<HashSet<int>> GetPrivateGamesAsync(Action<HttpStatusCode> reportStatus = null)
+        {
+            try
+            {
+                var browser = SteamBrowserSession.Active;
+                var session = browser == null ? ManualSession.Current : await browser.GetCommunitySessionAsync();
+                if (session == null) return null;
+                var token = GetCommunityWebToken(session.SteamId, session.Login);
+                if (token == null) return null;
+                using (var handler = new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false })
+                using (var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) })
+                {
+                    using (var response = await client.GetAsync(PrivateListApi + "?access_token=" + Uri.EscapeDataString(token)))
+                    {
+                        reportStatus?.Invoke(response.StatusCode);
+                        return response.IsSuccessStatusCode ? ParsePrivateList(await response.Content.ReadAsStringAsync()) : null;
+                    }
+                }
+            }
+            // Authentication errors may contain the request URL. Only report a localized status.
+            catch (Exception) { return null; }
         }
 
         internal static async Task<SessionStatus> CheckSessionAsync()

@@ -28,7 +28,7 @@ namespace IdleMasterExtended
 
         public IEnumerable<Badge> CanIdleBadges
         {
-            get { return AllBadges.Where(b => b.RemainingCard != 0).Where(b => (!Settings.Default.IdleOnlyPlayed) || (b.HoursPlayed) > 0.0); }
+            get { return AllBadges.Where(b => (privacyVerified || continueWithoutPrivacy) && privateGames?.Contains(b.AppId) != true).Where(b => b.RemainingCard != 0).Where(b => (!Settings.Default.IdleOnlyPlayed) || (b.HoursPlayed) > 0.0); }
         }
 
         public bool IsCookieReady;
@@ -70,12 +70,56 @@ namespace IdleMasterExtended
         }
 
         #region BADGES
+        private HashSet<int> privateGames;
+        private bool privacyVerified;
+        private bool continueWithoutPrivacy;
+        private readonly ToolStripMenuItem continueWithoutPrivacyItem = new ToolStripMenuItem { Visible = false };
+        private readonly HashSet<int> reportedPrivateGames = new HashSet<int>();
+
+        private bool IsPrivateCandidate(Badge badge)
+        {
+            if (privateGames == null || !privateGames.Contains(badge.AppId)) return false;
+            if (reportedPrivateGames.Add(badge.AppId))
+            {
+                Program.Trace($"AppID {badge.AppId}: skipped (private)");
+                RecordDiagnostic(badge, TextFor("private_game_skipped"), 1, allowRetry: false);
+            }
+            return true;
+        }
+
         public async Task LoadBadgesAsync(bool startup = false)
         {
             int session = idleSession;
             Badge earlyGame = null;
             TimeSpan nextEarlyRead = TimeSpan.Zero;
             picReadingPage.Visible = true;
+
+            HttpStatusCode? privacyStatus = null;
+            var privacy = await CookieClient.GetPrivateGamesAsync(status => privacyStatus = status);
+            if (IsDisposed || session != idleSession) return;
+            privacyVerified = privacy != null;
+            Program.Trace(privacyVerified ? $"privacy verified; private games={privacy.Count}" :
+                privacyStatus.HasValue ? $"privacy verification failed; HTTP {(int)privacyStatus.Value}" :
+                "privacy verification unavailable");
+            if (privacyVerified) privateGames = privacy;
+            continueWithoutPrivacyItem.Visible = !privacyVerified && !continueWithoutPrivacy;
+            if (!privacyVerified)
+            {
+                var message = TextFor(privacyStatus == HttpStatusCode.Unauthorized
+                    ? "privacy_unauthorized" : "privacy_unavailable");
+                RecordDiagnostic(null, message, 1, allowRetry: false);
+                if (!continueWithoutPrivacy)
+                {
+                    StopIdle();
+                    picReadingPage.Visible = false;
+                    lblDrops.Text = message;
+                    tmrReadyToGo.Interval = 60000;
+                    tmrReadyToGo.Start();
+                    return;
+                }
+            }
+            foreach (var active in desiredHelpers.Where(b => IsPrivateCandidate(b)).ToList())
+                ForgetHelper(active);
 
             if (Settings.Default.IdlingModeWhitelist)
             {
@@ -87,7 +131,8 @@ namespace IdleMasterExtended
                     if (int.TryParse(whitelistID, out applicationID)
                         && !AllBadges.Any(badge => badge.AppId.Equals(applicationID)))
                     {
-                        AllBadges.Add(new Badge(whitelistID, "App ID: " + whitelistID, "-1", "0"));
+                        var candidate = new Badge(whitelistID, "App ID: " + whitelistID, "-1", "0");
+                        if (!IsPrivateCandidate(candidate)) AllBadges.Add(candidate);
                     }
                 }
             }
@@ -244,6 +289,11 @@ namespace IdleMasterExtended
                 var cards = Badge.ReadRemainingCards(badge);
                 if (cards == null) continue;
 
+                if (cards != "0" && privateGames != null && privateGames.Contains(int.Parse(appid)))
+                {
+                    IsPrivateCandidate(new Badge(appid, name, cards, hours));
+                    continue;
+                }
                 if (byId.TryGetValue(appid, out var badgeInMemory))
                 {
                     badgeInMemory.UpdateStats(cards, hours);
@@ -296,6 +346,7 @@ namespace IdleMasterExtended
             if (session != idleSession || CurrentBadge != badge) return;
             if (!hasDrops.HasValue)
             {
+                Program.Trace($"AppID {badge.AppId}: badge read failed");
                 dropProgress.Reset();
                 failedAt = DateTime.Now;
                 statistics.Failed();
@@ -305,6 +356,7 @@ namespace IdleMasterExtended
             }
             failedAt = null;
             statistics.Observe(badge.AppId, badge.RemainingCard);
+            Program.Trace($"AppID {badge.AppId}: {badge.RemainingCard} cards remaining (previously {previousCount})");
             if (previousCount != badge.RemainingCard) observationReason = TextFor("rotation_count_changed");
             if (!hasDrops.Value)
             {
@@ -338,6 +390,7 @@ namespace IdleMasterExtended
                 string message = string.Format(localization.strings.ResourceManager.GetString(key),
                     badge.RemainingCard, (int)elapsed.Value.TotalHours, elapsed.Value.Minutes);
                 RecordDiagnostic(badge, message, 1, allowRetry: false);
+                Program.Trace($"AppID {badge.AppId}: unchanged for {(int)elapsed.Value.TotalMinutes} min; rotation={rotate}");
                 dropProgress.Reported = true;
             }
             if (!rotate) return false;
@@ -610,6 +663,7 @@ namespace IdleMasterExtended
 
         private void StartHelper(Badge badge)
         {
+            if ((!privacyVerified && !continueWithoutPrivacy) || IsPrivateCandidate(badge)) return;
             if (desiredHelpers.Count == 0)
             {
                 firstConfirmation = null;
@@ -1073,6 +1127,14 @@ namespace IdleMasterExtended
         /// </summary>
         private void ResetClientStatus()
         {
+            signInRequest++;
+            ForgetRememberedSteamSession();
+            privateGames = null;
+            privacyVerified = continueWithoutPrivacy = false;
+            continueWithoutPrivacyItem.Visible = false;
+            reportedPrivateGames.Clear();
+            diagnostics.DropDownItems.Clear();
+            diagnostics.Visible = false;
             deferredGames.Clear();
             priorityGame = null;
             statistics = new Statistics();
@@ -1131,18 +1193,64 @@ namespace IdleMasterExtended
             ssFooter.Visible = false;
         }
 
+        private bool rememberSteamSession;
+        private int signInRequest;
+
+        private void ForgetRememberedSteamSession()
+        {
+            try { ManualSession.ForgetSaved(); }
+            catch (Exception) { Logger.Report(TextFor("steam_remember_failed")); }
+        }
+
+        private async Task RestoreSteamSessionAsync()
+        {
+            int request = signInRequest;
+            try
+            {
+                var saved = ManualSession.Restore();
+                if (saved == null) return;
+                var status = await CookieClient.CheckManualSessionAsync(saved);
+                if (IsDisposed || request != signInRequest || SteamProfile.HasSession) return;
+                if (status == SessionStatus.Expired) ForgetRememberedSteamSession();
+                if (status != SessionStatus.Connected)
+                {
+                    if (status == SessionStatus.Unavailable) Logger.Report(TextFor("session_unavailable"));
+                    return;
+                }
+                Program.Trace("saved Steam session validated");
+                rememberSteamSession = true;
+                ManualSession.Current = saved;
+                tmrReadyToGo.Start();
+            }
+            catch (Exception) { if (!IsDisposed) Logger.Report(TextFor("steam_remember_failed")); }
+        }
+
         private void frmMain_Load(object sender, EventArgs e)
         {
             Settings.Default.LoadPreferences();
 
             InterfaceLanguage.Apply(Settings.Default.language);
+            RightToLeft = InterfaceLanguage.IsRightToLeft ? RightToLeft.Yes : RightToLeft.No;
+            Shown += async (s, args) => await RestoreSteamSessionAsync();
 
             fileToolStripMenuItem.DropDownItems.Add(TextFor("queue_title"), null, (senderMenu, args) => ShowQueue());
+            continueWithoutPrivacyItem.Text = TextFor("privacy_continue");
+            continueWithoutPrivacyItem.Click += (s, args) =>
+            {
+                if (!SteamProfile.HasSession || privacyVerified) return;
+                continueWithoutPrivacy = true;
+                Program.Trace("user continued without privacy verification");
+                continueWithoutPrivacyItem.Visible = false;
+                RecordDiagnostic(null, TextFor("privacy_continued"), 1, allowRetry: false);
+                tmrReadyToGo.Interval = 100;
+                tmrReadyToGo.Start();
+            };
+            fileToolStripMenuItem.DropDownItems.Add(continueWithoutPrivacyItem);
             retryHelpers.Text = localization.strings.ResourceManager.GetString("helper_retry_now");
             fileToolStripMenuItem.DropDownItems.Insert(0, new ToolStripMenuItem(
                 localization.strings.ResourceManager.GetString("test_game"), null, (menu, args) =>
                 {
-                    using (var test = new GameTestForm(PauseForGameTest, RecordHelperFailure))
+                    using (var test = new GameTestForm(PauseForGameTest, RecordHelperFailure, b => RecordDiagnostic(b, TextFor("private_game_skipped"), 1, false)))
                         test.ShowDialog(this);
                 }));
             fileToolStripMenuItem.DropDownItems.Add(localization.strings.ResourceManager.GetString("timings"), null, (menu, args) =>
@@ -1469,6 +1577,18 @@ namespace IdleMasterExtended
         private void lnkSignIn_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
             var choices = new ContextMenuStrip();
+            var remember = new ToolStripMenuItem(TextFor("steam_remember_session"))
+            {
+                Checked = rememberSteamSession,
+                CheckOnClick = true
+            };
+            remember.CheckedChanged += (s, args) =>
+            {
+                rememberSteamSession = remember.Checked;
+                if (!rememberSteamSession) ForgetRememberedSteamSession();
+            };
+            choices.Items.Add(remember);
+            choices.Items.Add(new ToolStripSeparator());
             choices.Items.Add(localization.strings.ResourceManager.GetString("browser_signin"), null,
                 async (s, args) => await SignInAsync(false));
             choices.Items.Add(localization.strings.ResourceManager.GetString("manual_signin"), null,
@@ -1483,6 +1603,7 @@ namespace IdleMasterExtended
 
         private async Task SignInAsync(bool manual)
         {
+            int request = ++signInRequest;
             try
             {
                 if (manual)
@@ -1491,7 +1612,19 @@ namespace IdleMasterExtended
                         if (form.ShowDialog(this) != DialogResult.OK) return;
                 }
                 else if (!await SteamBrowserSession.ConnectAsync(this)) return;
-                if (IsDisposed) return;
+                if (IsDisposed || request != signInRequest) return;
+                if (rememberSteamSession)
+                {
+                    try
+                    {
+                        var browser = SteamBrowserSession.Active;
+                        var saved = browser == null ? ManualSession.Current : await browser.GetCommunitySessionAsync();
+                        if (IsDisposed || request != signInRequest) return;
+                        if (saved == null) Logger.Report(TextFor("steam_remember_failed"));
+                        else saved.Save();
+                    }
+                    catch (Exception) { Logger.Report(TextFor("steam_remember_failed")); }
+                }
                 StopIdle();
                 AllBadges.Clear();
                 ReloadCount = 0;
@@ -1570,6 +1703,7 @@ namespace IdleMasterExtended
             var status = await CookieClient.CheckSessionAsync();
             if (IsDisposed || Disposing || session != idleSession || login != ManualSession.Current) return;
             tmrReadyToGo.Interval = 100;
+            Program.Trace($"Steam session status: {status}");
             if (status == SessionStatus.Connected)
             {
                 await LoadBadgesAsync(startup: true);

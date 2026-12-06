@@ -1,5 +1,8 @@
 ﻿using System;
 using System.Net;
+using System.IO;
+using System.Security.Cryptography;
+using System.Web.Script.Serialization;
 using System.Text;
 using System.Xml;
 using System.Threading.Tasks;
@@ -12,6 +15,37 @@ namespace IdleMasterExtended
         internal static ManualSession Current { get; set; }
         internal readonly string SessionId, Login, Parental, SteamId;
         internal string Url => "https://steamcommunity.com/profiles/" + SteamId;
+
+        private static string SavedPath => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "IdleMasterExtended", "steam-session.bin");
+
+        internal static ManualSession Restore()
+        {
+            if (!File.Exists(SavedPath)) return null;
+            var bytes = ProtectedData.Unprotect(File.ReadAllBytes(SavedPath), null, DataProtectionScope.CurrentUser);
+            var values = new JavaScriptSerializer().Deserialize<string[]>(Encoding.UTF8.GetString(bytes));
+            if (values?.Length != 3) throw new InvalidDataException();
+            return new ManualSession(values[0], values[1], values[2]);
+        }
+
+        internal void Save()
+        {
+            var json = new JavaScriptSerializer().Serialize(new[] { SessionId, Login, Parental });
+            var bytes = ProtectedData.Protect(Encoding.UTF8.GetBytes(json), null, DataProtectionScope.CurrentUser);
+            var path = SavedPath;
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllBytes(temporary, bytes);
+                if (File.Exists(path)) File.Replace(temporary, path, null);
+                else File.Move(temporary, path);
+            }
+            finally { File.Delete(temporary); }
+        }
+
+        internal static void ForgetSaved() { if (File.Exists(SavedPath)) File.Delete(SavedPath); }
 
         internal ManualSession(string sessionId, string login, string parental)
         {

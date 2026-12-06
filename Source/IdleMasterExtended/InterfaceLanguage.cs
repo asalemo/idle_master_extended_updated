@@ -10,6 +10,11 @@ namespace IdleMasterExtended
         private static readonly CultureInfo WindowsCulture = CultureInfo.CurrentUICulture;
         private static readonly Dictionary<string, string> Codes = new Dictionary<string, string>
         {
+            { "Arabic", "ar" },
+            { "Bengali", "bn" },
+            { "Hindi", "hi" },
+            { "Indonesian", "id" },
+            { "Urdu", "ur" },
             { "Bulgarian", "bg" },
             { "Chinese (Simplified, China)", "zh-CN" },
             { "Chinese (Traditional, China)", "zh-TW" },
@@ -47,6 +52,8 @@ namespace IdleMasterExtended
             CultureInfo.DefaultThreadCurrentUICulture = culture;
             Thread.CurrentThread.CurrentUICulture = culture;
         }
+
+        internal static bool IsRightToLeft => CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
 
         internal static string DisplayName(string saved)
         {

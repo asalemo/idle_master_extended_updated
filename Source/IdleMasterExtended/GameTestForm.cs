@@ -22,9 +22,10 @@ namespace IdleMasterExtended
 
         private static string T(string key) { return localization.strings.ResourceManager.GetString(key); }
 
-        internal GameTestForm(Action pauseQueue, Action<Badge, int?, string> recordFailure)
+        internal GameTestForm(Action pauseQueue, Action<Badge, int?, string> recordFailure, Action<Badge> reportPrivate)
         {
             Text = T("test_game");
+            RightToLeft = InterfaceLanguage.IsRightToLeft ? RightToLeft.Yes : RightToLeft.No;
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(480, 380);
             MinimumSize = new Size(400, 320);
@@ -60,10 +61,25 @@ namespace IdleMasterExtended
                 Filter();
                 search.Focus();
             };
-            start.Click += (s, e) =>
+            start.Click += async (s, e) =>
             {
                 var badge = results.SelectedItem as Badge;
                 if (badge == null || active != null) return;
+                search.Enabled = results.Enabled = start.Enabled = false;
+                var account = SteamProfile.GetSteamId();
+                var privacy = await CookieClient.GetPrivateGamesAsync();
+                if (IsDisposed || Disposing) return;
+                if (privacy == null || account != SteamProfile.GetSteamId())
+                {
+                    Finish(T("privacy_unavailable"));
+                    return;
+                }
+                if (privacy.Contains(badge.AppId))
+                {
+                    reportPrivate(badge);
+                    Finish(badge.Name + " — " + T("private_game_skipped"));
+                    return;
+                }
                 pauseQueue();
                 active = badge;
                 search.Enabled = results.Enabled = start.Enabled = false;

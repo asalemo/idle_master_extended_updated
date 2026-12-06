@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -393,4 +393,29 @@ um sich bei deinem Steam Account anzumelden!</value>
   <data name="cards_stalled_next" xml:space="preserve"><value>Verbleibende Karten: {0}, unverändert seit {1} Std. {2} Min. Wechsel zum nächsten Spiel.</value></data>
   <data name="cards_stalled_only" xml:space="preserve"><value>Verbleibende Karten: {0}, unverändert seit {1} Std. {2} Min. Kein weiteres Spiel verfügbar.</value></data>
   <data name="rotation_delay_minutes" xml:space="preserve"><value>Wechsel bei unverändertem Zähler (Min.)</value></data>
+  <data name="queue_title" xml:space="preserve"><value>Spielwarteschlange</value></data>
+  <data name="queue_held" xml:space="preserve"><value>Rotation für dieses Spiel ausgesetzt</value></data>
+  <data name="queue_only" xml:space="preserve"><value>Nur berechtigtes Spiel</value></data>
+  <data name="queue_elapsed" xml:space="preserve"><value>Unverändert: {0} / {1} min</value></data>
+  <data name="queue_last" xml:space="preserve"><value>Letzte bestätigte Zählung: {0}</value></data>
+  <data name="queue_retry" xml:space="preserve"><value>Der Lesevorgang ist bei {0} fehlgeschlagen · Wiederholen Sie den Vorgang in {1} s</value></data>
+  <data name="rotation_read_failed" xml:space="preserve"><value>Die Beobachtung wurde nach einem fehlgeschlagenen Lesevorgang neu gestartet</value></data>
+  <data name="rotation_count_changed" xml:space="preserve"><value>Zähler geändert · Beobachtung neu gestartet</value></data>
+  <data name="queue_active" xml:space="preserve"><value>Aktiv</value></data>
+  <data name="queue_deferred" xml:space="preserve"><value>Aufgeschoben</value></data>
+  <data name="queue_waiting" xml:space="preserve"><value>Warten</value></data>
+  <data name="queue_skip" xml:space="preserve"><value>Jetzt überspringen</value></data>
+  <data name="queue_hold" xml:space="preserve"><value>Halten Sie dieses Spiel aktiv</value></data>
+  <data name="queue_release" xml:space="preserve"><value>Rotation fortsetzen</value></data>
+  <data name="queue_front" xml:space="preserve"><value>Nach vorne bewegen</value></data>
+  <data name="queue_totals" xml:space="preserve"><value>Bestätigte Drops: {0} · Abgeschlossene Spiele: {1} · Fehlgeschlagene Lesevorgänge: {2}</value></data>
+  <data name="rotation_helper_reset" xml:space="preserve"><value>Die Beobachtung wurde nach dem Beenden des Helfers neu gestartet</value></data>
+  <data name="rotation_pause_reset" xml:space="preserve"><value>Die Beobachtung wurde nach einer Pause erneut gestartet</value></data>
+  <data name="private_game_skipped" xml:space="preserve"><value>Übersprungen, da Steam dieses Spiel als privat markiert. Bei privaten Spielen können keine Sammelkarten verdient werden.</value></data>
+  <data name="privacy_unavailable" xml:space="preserve"><value>Der Datenschutz des Steam -Spiels konnte nicht überprüft werden. Start verschoben.</value></data>
+  <data name="steam_remember_session" xml:space="preserve"><value>Erinnern Sie sich an diese Steam -Sitzung auf diesem PC</value></data>
+  <data name="steam_remember_failed" xml:space="preserve"><value>Die gespeicherte Steam -Sitzung konnte nicht gespeichert, wiederhergestellt oder gelöscht werden.</value></data>
+  <data name="privacy_unauthorized" xml:space="preserve"><value>Steam verweigerte den Zugriff auf die private Spieleliste (HTTP 401).</value></data>
+  <data name="privacy_continue" xml:space="preserve"><value>Ohne Datenschutzprüfung fortfahren (nur diese Sitzung)</value></data>
+  <data name="privacy_continued" xml:space="preserve"><value>Die Datenschutzprüfung wurde für diese Sitzung übersprungen. Private Spiele können in der Warteschlange stehen.</value></data>
 </root>

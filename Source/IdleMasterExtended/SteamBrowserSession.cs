@@ -194,6 +194,15 @@ namespace IdleMasterExtended
             finally { pending.Remove(key); }
         }
 
+        internal async Task<ManualSession> GetCommunitySessionAsync()
+        {
+            if (Active != this || !IsCommunityPage()) return null;
+            var cookies = await browser.CoreWebView2.CookieManager.GetCookiesAsync(ProfileUrl);
+            string Value(string name) => cookies.Find(c => c.Name == name && (c.IsSession || c.Expires.ToUniversalTime() > DateTime.UtcNow))?.Value ?? "";
+            var result = new ManualSession(Value("sessionid"), Value("steamLoginSecure"), Value("steamparental"));
+            return Active == this && result.SteamId == SteamId && result.SessionId.Length != 0 ? result : null;
+        }
+
         private static string BuildReadScript(string url, string key)
         {
             // Only send back the badge fragments consumed by the existing parser.

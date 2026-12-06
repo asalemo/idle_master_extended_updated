@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -348,4 +348,78 @@
   <data name="whitelist" xml:space="preserve">
     <value>白名单(&amp;W)</value>
   </data>
+  <data name="helper_launch_failed" xml:space="preserve"><value>无法启动 steam-idle.exe 。 {0}</value></data>
+  <data name="helper_steam_failed" xml:space="preserve"><value>Steam 初始化失败。检查 Steam 客户端是否正在运行并已登录。</value></data>
+  <data name="helper_library_failed" xml:space="preserve"><value>无法加载本机 Steam 库。</value></data>
+  <data name="helper_invalid_id" xml:space="preserve"><value>助手收到无效的 AppID 。</value></data>
+  <data name="helper_closed" xml:space="preserve"><value>帮助窗口关闭。</value></data>
+  <data name="helper_unexpected_exit" xml:space="preserve"><value>帮助程序意外退出（代码 {1} ）。</value></data>
+  <data name="helper_retry_status" xml:space="preserve"><value>{0} · 在 {1} 中重试（诊断）</value></data>
+  <data name="helper_starting" xml:space="preserve"><value>开始…</value></data>
+  <data name="helper_retry_now" xml:space="preserve"><value>立即重试</value></data>
+  <data name="session_unavailable" xml:space="preserve"><value>Steam 社区不可用 · 1 分钟后重试</value></data>
+  <data name="session_try_again" xml:space="preserve"><value>无法验证会话。稍后再试。</value></data>
+  <data name="copy_details" xml:space="preserve"><value>复制详细信息</value></data>
+  <data name="clipboard_busy" xml:space="preserve"><value>剪贴板正忙。请再试一次。</value></data>
+  <data name="failure_count" xml:space="preserve"><value>尝试： {0}</value></data>
+  <data name="test_game" xml:space="preserve"><value>测试一个游戏</value></data>
+  <data name="test_search" xml:space="preserve"><value>按名称或 AppID 搜索已安装的游戏</value></data>
+  <data name="test_scanning" xml:space="preserve"><value>阅读 Steam 库...</value></data>
+  <data name="test_scan_failed" xml:space="preserve"><value>无法读取 Steam 库。</value></data>
+  <data name="test_stop" xml:space="preserve"><value>停止测试</value></data>
+  <data name="test_confirmed" xml:space="preserve"><value>{0} ( AppID  {1} ) — Steam 在 {2:F2} 中得到确认。</value></data>
+  <data name="test_matches" xml:space="preserve"><value>匹配安装的标题： {0}</value></data>
+  <data name="test_stopped" xml:space="preserve"><value>已停止</value></data>
+  <data name="timings" xml:space="preserve"><value>时间安排</value></data>
+  <data name="timing_pending" xml:space="preserve"><value>还没有测量</value></data>
+  <data name="badge_timing" xml:space="preserve"><value>页面： {0} · Steam 请求： {1:F0} ms · 本地处理： {2:F0} ms</value></data>
+  <data name="helper_timing" xml:space="preserve"><value>第一个助手确认： {0}</value></data>
+  <data name="helper_runtime_failure" xml:space="preserve"><value>帮手意外的停了下来。检查游戏并重试。</value></data>
+  <data name="windows_language" xml:space="preserve"><value>Windows语言</value></data>
+  <data name="browser_signin" xml:space="preserve"><value>使用 Steam 登录</value></data>
+  <data name="browser_use_account" xml:space="preserve"><value>使用此 Steam 帐户</value></data>
+  <data name="browser_wait" xml:space="preserve"><value>登录 Steam ，然后在下面选择您的帐户。</value></data>
+  <data name="browser_unavailable" xml:space="preserve"><value>Steam 登录不可用。检查 Microsoft Edge WebView2 运行时或使用“设置”中的手动字段。</value></data>
+  <data name="browser_account" xml:space="preserve"><value>Steam 账户· {0}</value></data>
+  <data name="sign_out_before_edit" xml:space="preserve"><value>在进入不同的 Steam 会话之前先注销。</value></data>
+  <data name="manual_fields_help" xml:space="preserve"><value>会话帮助</value></data>
+  <data name="diagnostics_title" xml:space="preserve"><value>诊断</value></data>
+  <data name="only_played" xml:space="preserve"><value>仅闲置以前玩过的游戏</value></data>
+  <data name="shutdown_after" xml:space="preserve"><value>完成后关闭 Windows</value></data>
+  <data name="prevent_sleep" xml:space="preserve"><value>防止 Windows 休眠</value></data>
+  <data name="whitelist_mode" xml:space="preserve"><value>仅限允许的游戏（请参阅“文件”菜单）</value></data>
+  <data name="fast_mode" xml:space="preserve"><value>快速模式（推荐）</value></data>
+  <data name="confirm_shutdown" xml:space="preserve"><value>闲置结束后关闭 Windows？此设置应用一次。</value></data>
+  <data name="shutdown_title" xml:space="preserve"><value>关闭Windows</value></data>
+  <data name="shutdown_pending" xml:space="preserve"><value>您的计算机即将关闭。选择取消以使其继续运行。</value></data>
+  <data name="session_completed" xml:space="preserve"><value>怠速完成</value></data>
+  <data name="manual_signin" xml:space="preserve"><value>手动输入会话详细信息</value></data>
+  <data name="cards_stalled_next" xml:space="preserve"><value>剩余卡掉落： {0} ， {1} h {2} 分钟不变。进入下一场比赛。</value></data>
+  <data name="cards_stalled_only" xml:space="preserve"><value>剩余卡掉落： {0} ， {1} h {2} 分钟不变。这是唯一符合资格的游戏。</value></data>
+  <data name="rotation_delay_minutes" xml:space="preserve"><value>不变滴后切换（分钟）</value></data>
+  <data name="queue_title" xml:space="preserve"><value>游戏队列</value></data>
+  <data name="queue_held" xml:space="preserve"><value>本场比赛暂停轮换</value></data>
+  <data name="queue_only" xml:space="preserve"><value>仅限符合资格的游戏</value></data>
+  <data name="queue_elapsed" xml:space="preserve"><value>不变： {0} / {1} 分钟</value></data>
+  <data name="queue_last" xml:space="preserve"><value>最后确认数量： {0}</value></data>
+  <data name="queue_retry" xml:space="preserve"><value>{0} 读取失败 · 在 {1} 中重试</value></data>
+  <data name="rotation_read_failed" xml:space="preserve"><value>读取失败后重新启动观察</value></data>
+  <data name="rotation_count_changed" xml:space="preserve"><value>计数器发生变化 · 观察重新启动</value></data>
+  <data name="queue_active" xml:space="preserve"><value>活跃</value></data>
+  <data name="queue_deferred" xml:space="preserve"><value>延期</value></data>
+  <data name="queue_waiting" xml:space="preserve"><value>等待</value></data>
+  <data name="queue_skip" xml:space="preserve"><value>立即跳过</value></data>
+  <data name="queue_hold" xml:space="preserve"><value>保持这个游戏活跃</value></data>
+  <data name="queue_release" xml:space="preserve"><value>恢复轮换</value></data>
+  <data name="queue_front" xml:space="preserve"><value>移到前面</value></data>
+  <data name="queue_totals" xml:space="preserve"><value>已确认掉落： {0} · 已完成游戏： {1} · 失败读取： {2}</value></data>
+  <data name="rotation_helper_reset" xml:space="preserve"><value>助手退出后重新启动观察</value></data>
+  <data name="rotation_pause_reset" xml:space="preserve"><value>暂停后重新开始观察</value></data>
+  <data name="private_game_skipped" xml:space="preserve"><value>已跳过，因为 Steam 将此游戏标记为私有。私人游戏无法赚取交易卡。</value></data>
+  <data name="privacy_unavailable" xml:space="preserve"><value>Steam 游戏隐私无法验证。发射推迟。</value></data>
+  <data name="steam_remember_session" xml:space="preserve"><value>记住此 PC 上的 Steam 会话</value></data>
+  <data name="steam_remember_failed" xml:space="preserve"><value>无法保存、恢复或清除记住的 Steam 会话。</value></data>
+  <data name="privacy_unauthorized" xml:space="preserve"><value>Steam 拒绝访问私人游戏列表 (HTTP 401)。</value></data>
+  <data name="privacy_continue" xml:space="preserve"><value>继续而不进行隐私检查（仅限此会话）</value></data>
+  <data name="privacy_continued" xml:space="preserve"><value>本次会话跳过了隐私检查。私人游戏可能正在排队中。</value></data>
 </root>

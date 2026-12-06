@@ -47,14 +47,20 @@ namespace IdleMasterExtended
                 {
                     WindowStyle = ProcessWindowStyle.Hidden,
                     UseShellExecute = false,
-                    RedirectStandardOutput = true
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
                 }
             };
             SteamReady = false;
             process.OutputDataReceived += (sender, args) =>
             {
                 if (args.Data == "READY")
-                    PostToOwner(owner, () => { if (idleProcess == process) SteamReady = true; });
+                    PostToOwner(owner, () =>
+                    {
+                        if (idleProcess != process) return;
+                        SteamReady = true;
+                        Program.Trace($"AppID {AppId}: Steam helper ready");
+                    });
             };
             bool expectedStop = false;
             process.Exited += (sender, args) =>
@@ -63,7 +69,11 @@ namespace IdleMasterExtended
                 {
                     try
                     {
-                        if (!expectedStop && idleProcess == process) reportExit(process.ExitCode, null);
+                        if (idleProcess == process)
+                        {
+                            Program.Trace($"AppID {AppId}: Steam helper exited; expected={expectedStop}; code={process.ExitCode}");
+                            if (!expectedStop) reportExit(process.ExitCode, null);
+                        }
                     }
                     finally
                     {
@@ -85,6 +95,7 @@ namespace IdleMasterExtended
             catch (Win32Exception ex)
             {
                 process.Dispose();
+                Program.Trace($"AppID {AppId}: Steam helper could not start");
                 reportExit(null, ex.Message);
                 return;
             }
@@ -104,6 +115,8 @@ namespace IdleMasterExtended
                 }
             };
             process.BeginOutputReadLine();
+            // Drain native Steam diagnostics without writing account details to the console.
+            process.BeginErrorReadLine();
             process.EnableRaisingEvents = true;
         }
 

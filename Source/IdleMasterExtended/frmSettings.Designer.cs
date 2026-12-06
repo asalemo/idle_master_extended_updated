@@ -138,6 +138,11 @@ namespace IdleMasterExtended
             this.cboLanguage.FormattingEnabled = true;
             this.cboLanguage.Items.AddRange(new object[] {
             "English",
+            "Arabic",
+            "Bengali",
+            "Hindi",
+            "Indonesian",
+            "Urdu",
             "Chinese (Simplified, China)",
             "Chinese (Traditional, China)",
             "Czech",

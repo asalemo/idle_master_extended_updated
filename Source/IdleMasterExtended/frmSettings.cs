@@ -77,6 +77,7 @@ namespace IdleMasterExtended
 
         private void frmSettings_Load(object sender, EventArgs e)
         {
+            RightToLeft = InterfaceLanguage.IsRightToLeft ? RightToLeft.Yes : RightToLeft.No;
             rotationMinutes.Value = Settings.Default.EffectiveRotationMinutes;
             lblRotationDelay.Text = localization.strings.ResourceManager.GetString("rotation_delay_minutes");
             rotationMinutes.AccessibleName = lblRotationDelay.Text;

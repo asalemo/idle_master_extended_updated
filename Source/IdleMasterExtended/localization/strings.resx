@@ -417,4 +417,11 @@ your Steam account.</value>
   <data name="queue_totals" xml:space="preserve"><value>Confirmed drops: {0} · Completed games: {1} · Failed reads: {2}</value></data>
   <data name="rotation_helper_reset" xml:space="preserve"><value>Observation restarted after helper exit</value></data>
   <data name="rotation_pause_reset" xml:space="preserve"><value>Observation restarted after pause</value></data>
+  <data name="private_game_skipped" xml:space="preserve"><value>Skipped because Steam marks this game as private. Private games cannot earn trading cards.</value></data>
+  <data name="privacy_unavailable" xml:space="preserve"><value>Steam game privacy could not be verified. Launch postponed.</value></data>
+  <data name="steam_remember_session" xml:space="preserve"><value>Remember this Steam session on this PC</value></data>
+  <data name="steam_remember_failed" xml:space="preserve"><value>Could not save, restore or clear the remembered Steam session.</value></data>
+  <data name="privacy_unauthorized" xml:space="preserve"><value>Steam refused access to the private games list (HTTP 401).</value></data>
+  <data name="privacy_continue" xml:space="preserve"><value>Continue without the privacy check (this session only)</value></data>
+  <data name="privacy_continued" xml:space="preserve"><value>Privacy check skipped for this session. Private games may be in the queue.</value></data>
 </root>

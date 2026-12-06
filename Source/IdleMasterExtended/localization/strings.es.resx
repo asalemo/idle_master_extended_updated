@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -393,4 +393,29 @@ tu cuenta de Steam.</value>
   <data name="cards_stalled_next" xml:space="preserve"><value>Cartas restantes: {0}, sin cambios durante {1} h {2} min. Se pasa al siguiente juego.</value></data>
   <data name="cards_stalled_only" xml:space="preserve"><value>Cartas restantes: {0}, sin cambios durante {1} h {2} min. No hay otro juego disponible.</value></data>
   <data name="rotation_delay_minutes" xml:space="preserve"><value>Cambiar si el contador no varía (min)</value></data>
+  <data name="queue_title" xml:space="preserve"><value>cola de juego</value></data>
+  <data name="queue_held" xml:space="preserve"><value>Rotación suspendida para este juego.</value></data>
+  <data name="queue_only" xml:space="preserve"><value>Solo juego elegible</value></data>
+  <data name="queue_elapsed" xml:space="preserve"><value>Sin cambios: {0} / {1} mín.</value></data>
+  <data name="queue_last" xml:space="preserve"><value>Último recuento confirmado: {0}</value></data>
+  <data name="queue_retry" xml:space="preserve"><value>Error de lectura en {0} · reintento en {1} s</value></data>
+  <data name="rotation_read_failed" xml:space="preserve"><value>La observación se reinició después de una lectura fallida.</value></data>
+  <data name="rotation_count_changed" xml:space="preserve"><value>Contador cambiado · observación reiniciada</value></data>
+  <data name="queue_active" xml:space="preserve"><value>Activo</value></data>
+  <data name="queue_deferred" xml:space="preserve"><value>diferido</value></data>
+  <data name="queue_waiting" xml:space="preserve"><value>esperando</value></data>
+  <data name="queue_skip" xml:space="preserve"><value>Saltar ahora</value></data>
+  <data name="queue_hold" xml:space="preserve"><value>Mantén este juego activo</value></data>
+  <data name="queue_release" xml:space="preserve"><value>Reanudar rotación</value></data>
+  <data name="queue_front" xml:space="preserve"><value>pasar al frente</value></data>
+  <data name="queue_totals" xml:space="preserve"><value>Drops confirmados: {0} · Juegos completos: {1} · Lecturas fallidas: {2}</value></data>
+  <data name="rotation_helper_reset" xml:space="preserve"><value>La observación se reanudó después de la salida del ayudante.</value></data>
+  <data name="rotation_pause_reset" xml:space="preserve"><value>La observación se reanudó después de una pausa.</value></data>
+  <data name="private_game_skipped" xml:space="preserve"><value>Se omitió porque Steam marca este juego como privado. Los juegos privados no pueden ganar cartas coleccionables.</value></data>
+  <data name="privacy_unavailable" xml:space="preserve"><value>No se pudo verificar la privacidad del juego Steam. Lanzamiento pospuesto.</value></data>
+  <data name="steam_remember_session" xml:space="preserve"><value>Recuerda esta sesión de Steam en esta PC</value></data>
+  <data name="steam_remember_failed" xml:space="preserve"><value>No se pudo guardar, restaurar o borrar la sesión Steam recordada.</value></data>
+  <data name="privacy_unauthorized" xml:space="preserve"><value>Steam rechazó el acceso a la lista de juegos privados (HTTP 401).</value></data>
+  <data name="privacy_continue" xml:space="preserve"><value>Continuar sin la verificación de privacidad (solo esta sesión)</value></data>
+  <data name="privacy_continued" xml:space="preserve"><value>Se omitió la verificación de privacidad para esta sesión. Es posible que haya juegos privados en la cola.</value></data>
 </root>

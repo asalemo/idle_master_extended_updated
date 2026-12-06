@@ -1,0 +1,343 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+  
+  
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <data name="about" xml:space="preserve"><value>के बारे में</value></data>
+  <data name="blacklist" xml:space="preserve"><value>काली सूची</value></data>
+  <data name="card_drops_remaining" xml:space="preserve"><value>कार्ड गिरना शेष है</value></data>
+  <data name="exit" xml:space="preserve"><value>बाहर निकलें</value></data>
+  <data name="game" xml:space="preserve"><value>खेल</value></data>
+  <data name="help" xml:space="preserve"><value>मदद</value></data>
+  <data name="hrs_on_record" xml:space="preserve"><value>रिकॉर्ड पर घंटे</value></data>
+  <data name="idle_master_notconnected" xml:space="preserve"><value>आइडल मास्टर Steam से कनेक्ट नहीं है</value></data>
+  <data name="idling_complete" xml:space="preserve"><value>निष्क्रियता पूर्ण, कोई और कार्ड ड्रॉप उपलब्ध नहीं</value></data>
+  <data name="loading_next" xml:space="preserve"><value>अगला गेम लोड हो रहा है...</value></data>
+  <data name="next_check" xml:space="preserve"><value>अगली जांच</value></data>
+  <data name="official_group" xml:space="preserve"><value>आधिकारिक समूह</value></data>
+  <data name="please_wait" xml:space="preserve"><value>कृपया प्रतीक्षा करें...</value></data>
+  <data name="release_notes" xml:space="preserve"><value>नोट्स जारी करें</value></data>
+  <data name="settings" xml:space="preserve"><value>सेटिंग्स</value></data>
+  <data name="sign_in" xml:space="preserve"><value>साइन इन करें</value></data>
+  <data name="skip_current_game" xml:space="preserve"><value>वर्तमान गेम छोड़ें</value></data>
+  <data name="statistics" xml:space="preserve"><value>सांख्यिकी</value></data>
+  <data name="steam_notrunning" xml:space="preserve"><value>Steam नहीं चल रहा है</value></data>
+  <data name="update_games_status" xml:space="preserve"><value>गेम की स्थिति अपडेट करें</value></data>
+  <data name="add" xml:space="preserve"><value>जोड़ें</value></data>
+  <data name="advanced_auth" xml:space="preserve"><value>उन्नत प्रमाणीकरण जानकारी प्रदर्शित करें</value></data>
+  <data name="cancel" xml:space="preserve"><value>रद्द करें</value></data>
+  <data name="general" xml:space="preserve"><value>सामान्य</value></data>
+  <data name="idle_master_settings" xml:space="preserve"><value>निष्क्रिय मास्टर सेटिंग्स</value></data>
+  <data name="idling_behavior" xml:space="preserve"><value>निष्क्रिय व्यवहार</value></data>
+  <data name="ignore_client_status" xml:space="preserve"><value>Steam क्लाइंट स्थिति पर ध्यान न दें</value></data>
+  <data name="manage_blacklist" xml:space="preserve"><value>निष्क्रिय मास्टर ब्लैकलिस्ट प्रबंधित करें</value></data>
+  <data name="ok" xml:space="preserve"><value>ठीक है</value></data>
+  <data name="order_least" xml:space="preserve"><value>उपलब्ध ड्रॉप्स की सबसे कम संख्या वाले खेलों को प्राथमिकता दें</value></data>
+  <data name="order_value" xml:space="preserve"><value>उच्चतम कार्ड मूल्यों वाले खेलों को प्राथमिकता दें</value></data>
+  <data name="please_restart" xml:space="preserve"><value>कृपया भाषा परिवर्तन को प्रभावी बनाने के लिए एप्लिकेशन को पुनः आरंभ करें।</value></data>
+  <data name="save" xml:space="preserve"><value>सहेजें</value></data>
+  <data name="show_username" xml:space="preserve"><value>हस्ताक्षरित उपयोगकर्ता का Steam उपयोगकर्ता नाम दिखाएँ</value></data>
+  <data name="total" xml:space="preserve"><value>कुल</value></data>
+  <data name="validate_failed" xml:space="preserve"><value>आपके द्वारा दर्ज किया गया डेटा मान्य नहीं है.  कृपया पुन: प्रयास करें।</value></data>
+  <data name="idle_onethenmany" xml:space="preserve"><value>व्यक्तिगत रूप से 2 घंटे से अधिक समय तक चलने वाले निष्क्रिय खेल, फिर एक साथ</value></data>
+  <data name="manage_whitelist" xml:space="preserve"><value>निष्क्रिय मास्टर श्वेतसूची प्रबंधित करें</value></data>
+  <data name="helper_launch_failed" xml:space="preserve"><value>steam-idle.exe प्रारंभ नहीं हो सका. {0}</value></data>
+  <data name="helper_library_failed" xml:space="preserve"><value>मूल Steam लाइब्रेरी लोड नहीं की जा सकी.</value></data>
+  <data name="helper_closed" xml:space="preserve"><value>सहायक विंडो बंद हो गई.</value></data>
+  <data name="helper_retry_status" xml:space="preserve"><value>{0} · {1} s में पुनः प्रयास करें (निदान)</value></data>
+  <data name="helper_retry_now" xml:space="preserve"><value>अभी पुनः प्रयास करें</value></data>
+  <data name="session_try_again" xml:space="preserve"><value>सत्र सत्यापित नहीं किया जा सका. बाद में पुन: प्रयास।</value></data>
+  <data name="clipboard_busy" xml:space="preserve"><value>क्लिपबोर्ड व्यस्त है. कृपया पुन: प्रयास करें।</value></data>
+  <data name="test_game" xml:space="preserve"><value>किसी गेम का परीक्षण करें</value></data>
+  <data name="test_scanning" xml:space="preserve"><value>Steam लाइब्रेरीज़ पढ़ रहा है...</value></data>
+  <data name="test_stop" xml:space="preserve"><value>परीक्षण बंद करो</value></data>
+  <data name="test_matches" xml:space="preserve"><value>स्थापित शीर्षकों का मिलान: {0}</value></data>
+  <data name="timings" xml:space="preserve"><value>समय</value></data>
+  <data name="badge_timing" xml:space="preserve"><value>पेज: {0} · Steam अनुरोध: {1:F0} एमएस · स्थानीय प्रसंस्करण: {2:F0} एमएस</value></data>
+  <data name="helper_runtime_failure" xml:space="preserve"><value>सहायक अप्रत्याशित रूप से रुक गया। खेल की जाँच करें और पुनः प्रयास करें.</value></data>
+  <data name="browser_signin" xml:space="preserve"><value>Steam के साथ साइन इन करें</value></data>
+  <data name="browser_wait" xml:space="preserve"><value>Steam में साइन इन करें, फिर नीचे अपना खाता चुनें।</value></data>
+  <data name="browser_account" xml:space="preserve"><value>Steam खाता · {0}</value></data>
+  <data name="manual_fields_help" xml:space="preserve"><value>सत्र सहायता</value></data>
+  <data name="only_played" xml:space="preserve"><value>निष्क्रिय केवल पहले खेले गए खेल</value></data>
+  <data name="prevent_sleep" xml:space="preserve"><value>विंडोज़ को सोने से रोकें</value></data>
+  <data name="fast_mode" xml:space="preserve"><value>तेज़ मोड (अनुशंसित)</value></data>
+  <data name="shutdown_title" xml:space="preserve"><value>विंडोज़ बंद करें</value></data>
+  <data name="session_completed" xml:space="preserve"><value>निष्क्रियता पूरी हुई</value></data>
+  <data name="cards_stalled_next" xml:space="preserve"><value>कार्ड ड्रॉप शेष: {0}, {1} h {2} मिनट के लिए अपरिवर्तित। अगले गेम की ओर बढ़ रहा हूँ.</value></data>
+  <data name="rotation_delay_minutes" xml:space="preserve"><value>अपरिवर्तित बूंदों के बाद स्विच करें (न्यूनतम)</value></data>
+  <data name="queue_held" xml:space="preserve"><value>इस गेम के लिए रोटेशन निलंबित कर दिया गया है</value></data>
+  <data name="queue_elapsed" xml:space="preserve"><value>अपरिवर्तित: {0} / {1} मिनट</value></data>
+  <data name="queue_retry" xml:space="preserve"><value>{0} पर पढ़ना विफल रहा · {1} s में पुनः प्रयास करें</value></data>
+  <data name="rotation_count_changed" xml:space="preserve"><value>काउंटर बदल गया · अवलोकन पुनः प्रारंभ हुआ</value></data>
+  <data name="queue_deferred" xml:space="preserve"><value>स्थगित</value></data>
+  <data name="queue_skip" xml:space="preserve"><value>अभी छोड़ें</value></data>
+  <data name="queue_release" xml:space="preserve"><value>रोटेशन फिर से शुरू करें</value></data>
+  <data name="queue_totals" xml:space="preserve"><value>पुष्टिकृत ड्रॉप्स: {0} · पूर्ण गेम: {1} · असफल पाठ: {2}</value></data>
+  <data name="rotation_pause_reset" xml:space="preserve"><value>विराम के बाद अवलोकन पुनः प्रारंभ हुआ</value></data>
+  <data name="privacy_unavailable" xml:space="preserve"><value>Steam गेम गोपनीयता सत्यापित नहीं की जा सकी. प्रक्षेपण स्थगित.</value></data>
+  <data name="steam_remember_failed" xml:space="preserve"><value>याद किए गए Steam सत्र को सहेजा, पुनर्स्थापित या साफ़ नहीं किया जा सका।</value></data>
+  <data name="privacy_continue" xml:space="preserve"><value>गोपनीयता जांच के बिना जारी रखें (केवल इसी सत्र में)</value></data>
+  <data name="badge_didnt_load" xml:space="preserve"><value>बैज पृष्ठ लोड नहीं हुआ, __num__ सेकंड में पुनः प्रयास किया जाएगा</value></data>
+  <data name="blacklist_current_game" xml:space="preserve"><value>ब्लैकलिस्ट वर्तमान गेम</value></data>
+  <data name="currently_ingame" xml:space="preserve"><value>वर्तमान में खेल में</value></data>
+  <data name="file" xml:space="preserve"><value>फ़ाइल</value></data>
+  <data name="games_left_to_idle" xml:space="preserve"><value>खेलों को निष्क्रिय छोड़ दिया गया</value></data>
+  <data name="hours" xml:space="preserve"><value>घंटे</value></data>
+  <data name="idle_master_connected" xml:space="preserve"><value>आइडल मास्टर Steam से जुड़ा है</value></data>
+  <data name="idle_now" xml:space="preserve"><value>अभी निष्क्रिय</value></data>
+  <data name="idling_paused" xml:space="preserve"><value>सुस्ती रुकी</value></data>
+  <data name="name" xml:space="preserve"><value>नाम</value></data>
+  <data name="not_ingame" xml:space="preserve"><value>खेल में नहीं</value></data>
+  <data name="pause_idling" xml:space="preserve"><value>निष्क्रियता रोकें</value></data>
+  <data name="reading_badge_page" xml:space="preserve"><value>बैज पृष्ठ पढ़ना</value></data>
+  <data name="resume_idling" xml:space="preserve"><value>सुस्ती फिर से शुरू करें</value></data>
+  <data name="signed_in_as" xml:space="preserve"><value>के रूप में साइन इन किया गया</value></data>
+  <data name="sign_out" xml:space="preserve"><value>साइन आउट करें</value></data>
+  <data name="sorting_results" xml:space="preserve"><value>अपनी सेटिंग्स के आधार पर परिणाम क्रमबद्ध करें, कृपया प्रतीक्षा करें...</value></data>
+  <data name="steam_ignored" xml:space="preserve"><value>Steam क्लाइंट स्थिति पर ध्यान नहीं दिया गया</value></data>
+  <data name="steam_running" xml:space="preserve"><value>Steam चल रहा है</value></data>
+  <data name="accept" xml:space="preserve"><value>स्वीकार करो</value></data>
+  <data name="add_game_blacklist" xml:space="preserve"><value>गेम को ब्लैकलिस्ट में जोड़ें</value></data>
+  <data name="auth_data" xml:space="preserve"><value>निष्क्रिय मास्टर प्रमाणीकरण डेटा</value></data>
+  <data name="cookie_warning" xml:space="preserve"><value>उपरोक्त जानकारी प्रदर्शित करें
+
+[चेतावनी]
+यह जानकारी किसी के साथ साझा न करें,
+क्योंकि इसका उपयोग संभावित रूप से किसी हमलावर द्वारा लॉग इन करने के लिए किया जा सकता है
+आपका Steam खाता।</value></data>
+  <data name="idle_individual" xml:space="preserve"><value>प्रत्येक खेल को व्यक्तिगत रूप से निष्क्रिय करें</value></data>
+  <data name="idle_simultaneous" xml:space="preserve"><value>निष्क्रिय खेल एक साथ 2 घंटे तक, फिर व्यक्तिगत रूप से</value></data>
+  <data name="idling_order" xml:space="preserve"><value>निष्क्रिय आदेश</value></data>
+  <data name="interface_language" xml:space="preserve"><value>इंटरफ़ेस भाषा</value></data>
+  <data name="minimize_to_tray" xml:space="preserve"><value>आइडल मास्टर को सिस्टम ट्रे में छोटा करें</value></data>
+  <data name="order_default" xml:space="preserve"><value>डिफ़ॉल्ट (वर्णमाला क्रम)</value></data>
+  <data name="order_most" xml:space="preserve"><value>सबसे अधिक संख्या में उपलब्ध ड्रॉप्स वाले खेलों को प्राथमिकता दें</value></data>
+  <data name="please_login" xml:space="preserve"><value>कृपया Steam पर लॉग इन करें</value></data>
+  <data name="release_notes_title" xml:space="preserve"><value>निष्क्रिय मास्टर रिलीज़ नोट्स</value></data>
+  <data name="saving_info" xml:space="preserve"><value>आइडल मास्टर आपकी जानकारी सहेज रहा है</value></data>
+  <data name="this_session" xml:space="preserve"><value>इस सत्र</value></data>
+  <data name="update" xml:space="preserve"><value>अद्यतन करें</value></data>
+  <data name="validating" xml:space="preserve"><value>सत्यापन किया जा रहा है...</value></data>
+  <data name="add_game_whitelist" xml:space="preserve"><value>गेम को श्वेतसूची में जोड़ें</value></data>
+  <data name="whitelist" xml:space="preserve"><value>श्वेतसूची</value></data>
+  <data name="helper_steam_failed" xml:space="preserve"><value>Steam आरंभीकरण विफल रहा. जांचें कि Steam क्लाइंट चल रहा है और साइन इन है।</value></data>
+  <data name="helper_invalid_id" xml:space="preserve"><value>सहायक को एक अमान्य AppID प्राप्त हुआ।</value></data>
+  <data name="helper_unexpected_exit" xml:space="preserve"><value>सहायक अप्रत्याशित रूप से बाहर निकल गया (कोड {1} )।</value></data>
+  <data name="helper_starting" xml:space="preserve"><value>शुरू हो रहा है...</value></data>
+  <data name="session_unavailable" xml:space="preserve"><value>Steam समुदाय अनुपलब्ध · 1 मिनट में पुनः प्रयास करें</value></data>
+  <data name="copy_details" xml:space="preserve"><value>विवरण कॉपी करें</value></data>
+  <data name="failure_count" xml:space="preserve"><value>प्रयास: {0}</value></data>
+  <data name="test_search" xml:space="preserve"><value>स्थापित शीर्षकों को नाम या AppID द्वारा खोजें</value></data>
+  <data name="test_scan_failed" xml:space="preserve"><value>Steam लाइब्रेरीज़ नहीं पढ़ सका.</value></data>
+  <data name="test_confirmed" xml:space="preserve"><value>{0} ( AppID  {1} ) - {2:F2} s में Steam की पुष्टि की गई।</value></data>
+  <data name="test_stopped" xml:space="preserve"><value>रुक गया</value></data>
+  <data name="timing_pending" xml:space="preserve"><value>अभी तक कोई माप नहीं है</value></data>
+  <data name="helper_timing" xml:space="preserve"><value>प्रथम सहायक पुष्टि: {0}</value></data>
+  <data name="windows_language" xml:space="preserve"><value>विंडोज़ भाषा</value></data>
+  <data name="browser_use_account" xml:space="preserve"><value>इस Steam खाते का उपयोग करें</value></data>
+  <data name="browser_unavailable" xml:space="preserve"><value>Steam साइन-इन अनुपलब्ध है. Microsoft Edge WebView2 रनटाइम की जाँच करें या सेटिंग्स में मैन्युअल फ़ील्ड का उपयोग करें।</value></data>
+  <data name="sign_out_before_edit" xml:space="preserve"><value>किसी भिन्न Steam सत्र में प्रवेश करने से पहले साइन आउट करें।</value></data>
+  <data name="diagnostics_title" xml:space="preserve"><value>निदान</value></data>
+  <data name="shutdown_after" xml:space="preserve"><value>समाप्त होने पर विंडोज़ बंद कर दें</value></data>
+  <data name="whitelist_mode" xml:space="preserve"><value>केवल अनुमत खेल (फ़ाइल मेनू देखें)</value></data>
+  <data name="confirm_shutdown" xml:space="preserve"><value>निष्क्रियता समाप्त होने पर विंडोज़ बंद कर दें? यह सेटिंग एक बार लागू होती है.</value></data>
+  <data name="shutdown_pending" xml:space="preserve"><value>आपका कंप्यूटर बंद होने वाला है. इसे चालू रखने के लिए रद्द करें का चयन करें.</value></data>
+  <data name="manual_signin" xml:space="preserve"><value>सत्र विवरण मैन्युअल रूप से दर्ज करें</value></data>
+  <data name="cards_stalled_only" xml:space="preserve"><value>कार्ड ड्रॉप शेष: {0}, {1} h {2} मिनट के लिए अपरिवर्तित। यह एकमात्र योग्य खेल है.</value></data>
+  <data name="queue_title" xml:space="preserve"><value>खेल कतार</value></data>
+  <data name="queue_only" xml:space="preserve"><value>केवल योग्य खेल</value></data>
+  <data name="queue_last" xml:space="preserve"><value>अंतिम पुष्टि की गई गिनती: {0}</value></data>
+  <data name="rotation_read_failed" xml:space="preserve"><value>असफल पठन के बाद अवलोकन पुनः प्रारंभ हुआ</value></data>
+  <data name="queue_active" xml:space="preserve"><value>सक्रिय</value></data>
+  <data name="queue_waiting" xml:space="preserve"><value>इंतज़ार कर रहा हूँ</value></data>
+  <data name="queue_hold" xml:space="preserve"><value>इस गेम को सक्रिय रखें</value></data>
+  <data name="queue_front" xml:space="preserve"><value>सामने की ओर बढ़ें</value></data>
+  <data name="rotation_helper_reset" xml:space="preserve"><value>सहायक के बाहर निकलने के बाद निरीक्षण पुनः प्रारंभ हुआ</value></data>
+  <data name="private_game_skipped" xml:space="preserve"><value>छोड़ दिया गया क्योंकि Steam इस गेम को निजी के रूप में चिह्नित करता है। निजी गेम ट्रेडिंग कार्ड नहीं कमा सकते।</value></data>
+  <data name="steam_remember_session" xml:space="preserve"><value>इस पीसी पर इस Steam सत्र को याद रखें</value></data>
+  <data name="privacy_unauthorized" xml:space="preserve"><value>Steam ने निजी गेम सूची (HTTP 401) तक पहुंच से इनकार कर दिया।</value></data>
+  <data name="privacy_continued" xml:space="preserve"><value>इस सत्र के लिए गोपनीयता जांच छोड़ दी गई। निजी गेम कतार में हो सकते हैं.</value></data>
+</root>

@@ -1,0 +1,343 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+  
+  
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <data name="about" xml:space="preserve"><value>Tentang</value></data>
+  <data name="blacklist" xml:space="preserve"><value>Daftar Hitam</value></data>
+  <data name="card_drops_remaining" xml:space="preserve"><value>sisa kartu jatuh</value></data>
+  <data name="exit" xml:space="preserve"><value>Keluar</value></data>
+  <data name="game" xml:space="preserve"><value>Permainan</value></data>
+  <data name="help" xml:space="preserve"><value>Bantuan</value></data>
+  <data name="hrs_on_record" xml:space="preserve"><value>jam dalam catatan</value></data>
+  <data name="idle_master_notconnected" xml:space="preserve"><value>Idle Master tidak terhubung ke Steam</value></data>
+  <data name="idling_complete" xml:space="preserve"><value>Pemalasan selesai, tidak ada lagi penurunan kartu yang tersedia</value></data>
+  <data name="loading_next" xml:space="preserve"><value>Memuat game berikutnya...</value></data>
+  <data name="next_check" xml:space="preserve"><value>Periksa selanjutnya</value></data>
+  <data name="official_group" xml:space="preserve"><value>Grup Resmi</value></data>
+  <data name="please_wait" xml:space="preserve"><value>harap tunggu...</value></data>
+  <data name="release_notes" xml:space="preserve"><value>Catatan Rilis</value></data>
+  <data name="settings" xml:space="preserve"><value>Pengaturan</value></data>
+  <data name="sign_in" xml:space="preserve"><value>Masuk</value></data>
+  <data name="skip_current_game" xml:space="preserve"><value>Lewati Game Saat Ini</value></data>
+  <data name="statistics" xml:space="preserve"><value>Statistik</value></data>
+  <data name="steam_notrunning" xml:space="preserve"><value>Steam tidak berjalan</value></data>
+  <data name="update_games_status" xml:space="preserve"><value>Perbarui status permainan</value></data>
+  <data name="add" xml:space="preserve"><value>Tambahkan</value></data>
+  <data name="advanced_auth" xml:space="preserve"><value>Menampilkan informasi autentikasi tingkat lanjut</value></data>
+  <data name="cancel" xml:space="preserve"><value>Batalkan</value></data>
+  <data name="general" xml:space="preserve"><value>Umum</value></data>
+  <data name="idle_master_settings" xml:space="preserve"><value>Pengaturan Master Menganggur</value></data>
+  <data name="idling_behavior" xml:space="preserve"><value>Perilaku Pemalasan</value></data>
+  <data name="ignore_client_status" xml:space="preserve"><value>Abaikan status klien Steam</value></data>
+  <data name="manage_blacklist" xml:space="preserve"><value>Kelola Daftar Hitam Master Menganggur</value></data>
+  <data name="ok" xml:space="preserve"><value>Oke</value></data>
+  <data name="order_least" xml:space="preserve"><value>Prioritaskan game dengan jumlah drop terendah yang tersedia</value></data>
+  <data name="order_value" xml:space="preserve"><value>Utamakan permainan dengan nilai kartu tertinggi</value></data>
+  <data name="please_restart" xml:space="preserve"><value>Silakan restart aplikasi agar perubahan bahasa dapat diterapkan.</value></data>
+  <data name="save" xml:space="preserve"><value>Simpan</value></data>
+  <data name="show_username" xml:space="preserve"><value>Tampilkan nama pengguna Steam dari pengguna yang masuk</value></data>
+  <data name="total" xml:space="preserve"><value>Jumlah</value></data>
+  <data name="validate_failed" xml:space="preserve"><value>Data yang Anda masukkan tidak valid.  Silakan coba lagi.</value></data>
+  <data name="idle_onethenmany" xml:space="preserve"><value>Game idle dengan durasi lebih dari 2 jam satu per satu, lalu secara bersamaan</value></data>
+  <data name="manage_whitelist" xml:space="preserve"><value>Kelola Daftar Putih Master Idle</value></data>
+  <data name="helper_launch_failed" xml:space="preserve"><value>Tidak dapat memulai steam-idle.exe. {0}</value></data>
+  <data name="helper_library_failed" xml:space="preserve"><value>Pustaka Steam asli tidak dapat dimuat.</value></data>
+  <data name="helper_closed" xml:space="preserve"><value>Jendela pembantu ditutup.</value></data>
+  <data name="helper_retry_status" xml:space="preserve"><value>{0} · coba lagi dalam {1} s (Diagnostik)</value></data>
+  <data name="helper_retry_now" xml:space="preserve"><value>Coba lagi sekarang</value></data>
+  <data name="session_try_again" xml:space="preserve"><value>Sesi tidak dapat diverifikasi. Coba lagi nanti.</value></data>
+  <data name="clipboard_busy" xml:space="preserve"><value>Papan klip sibuk. Silakan coba lagi.</value></data>
+  <data name="test_game" xml:space="preserve"><value>Uji permainan</value></data>
+  <data name="test_scanning" xml:space="preserve"><value>Membaca perpustakaan Steam …</value></data>
+  <data name="test_stop" xml:space="preserve"><value>Hentikan tes</value></data>
+  <data name="test_matches" xml:space="preserve"><value>Judul yang dipasang cocok: {0}</value></data>
+  <data name="timings" xml:space="preserve"><value>Pengaturan waktu</value></data>
+  <data name="badge_timing" xml:space="preserve"><value>Halaman: {0} · Permintaan Steam: {1:F0} ms · Pemrosesan lokal: {2:F0} ms</value></data>
+  <data name="helper_runtime_failure" xml:space="preserve"><value>Pembantu itu tiba-tiba berhenti. Periksa permainannya dan coba lagi.</value></data>
+  <data name="browser_signin" xml:space="preserve"><value>Masuk dengan Steam</value></data>
+  <data name="browser_wait" xml:space="preserve"><value>Masuk ke Steam, lalu pilih akun Anda di bawah.</value></data>
+  <data name="browser_account" xml:space="preserve"><value>akun Steam · {0}</value></data>
+  <data name="manual_fields_help" xml:space="preserve"><value>Bantuan sesi</value></data>
+  <data name="only_played" xml:space="preserve"><value>Idle hanya bermain game sebelumnya</value></data>
+  <data name="prevent_sleep" xml:space="preserve"><value>Mencegah Windows dari tidur</value></data>
+  <data name="fast_mode" xml:space="preserve"><value>Mode cepat (disarankan)</value></data>
+  <data name="shutdown_title" xml:space="preserve"><value>Matikan Windows</value></data>
+  <data name="session_completed" xml:space="preserve"><value>Pemalasan selesai</value></data>
+  <data name="cards_stalled_next" xml:space="preserve"><value>Kartu yang tersisa tersisa: {0}, tidak berubah selama {1} jam {2} menit. Pindah ke pertandingan berikutnya.</value></data>
+  <data name="rotation_delay_minutes" xml:space="preserve"><value>Beralih setelah penurunan yang tidak berubah (min)</value></data>
+  <data name="queue_held" xml:space="preserve"><value>Rotasi ditangguhkan untuk game ini</value></data>
+  <data name="queue_elapsed" xml:space="preserve"><value>Tidak berubah: {0} / {1} mnt</value></data>
+  <data name="queue_retry" xml:space="preserve"><value>Bacaan gagal pada {0} · coba lagi dalam {1} s</value></data>
+  <data name="rotation_count_changed" xml:space="preserve"><value>Penghitung diubah · pengamatan dimulai kembali</value></data>
+  <data name="queue_deferred" xml:space="preserve"><value>Ditunda</value></data>
+  <data name="queue_skip" xml:space="preserve"><value>Lewati sekarang</value></data>
+  <data name="queue_release" xml:space="preserve"><value>Lanjutkan rotasi</value></data>
+  <data name="queue_totals" xml:space="preserve"><value>Penurunan yang dikonfirmasi: {0} · Game yang diselesaikan: {1} · Gagal dibaca: {2}</value></data>
+  <data name="rotation_pause_reset" xml:space="preserve"><value>Pengamatan dimulai kembali setelah jeda</value></data>
+  <data name="privacy_unavailable" xml:space="preserve"><value>Privasi game Steam tidak dapat diverifikasi. Peluncuran ditunda.</value></data>
+  <data name="steam_remember_failed" xml:space="preserve"><value>Tidak dapat menyimpan, memulihkan, atau menghapus sesi Steam yang diingat.</value></data>
+  <data name="privacy_continue" xml:space="preserve"><value>Lanjutkan tanpa pemeriksaan privasi (hanya sesi ini)</value></data>
+  <data name="badge_didnt_load" xml:space="preserve"><value>Halaman lencana tidak dimuat, akan dicoba lagi dalam __num__ detik</value></data>
+  <data name="blacklist_current_game" xml:space="preserve"><value>Daftar Hitam Game Saat Ini</value></data>
+  <data name="currently_ingame" xml:space="preserve"><value>Saat ini dalam game</value></data>
+  <data name="file" xml:space="preserve"><value>Mengajukan</value></data>
+  <data name="games_left_to_idle" xml:space="preserve"><value>permainan dibiarkan menganggur</value></data>
+  <data name="hours" xml:space="preserve"><value>Jam</value></data>
+  <data name="idle_master_connected" xml:space="preserve"><value>Idle Master terhubung ke Steam</value></data>
+  <data name="idle_now" xml:space="preserve"><value>menganggur sekarang</value></data>
+  <data name="idling_paused" xml:space="preserve"><value>Pemalasan berhenti</value></data>
+  <data name="name" xml:space="preserve"><value>Nama</value></data>
+  <data name="not_ingame" xml:space="preserve"><value>Tidak dalam permainan</value></data>
+  <data name="pause_idling" xml:space="preserve"><value>Jeda Pemalasan</value></data>
+  <data name="reading_badge_page" xml:space="preserve"><value>Halaman lencana membaca</value></data>
+  <data name="resume_idling" xml:space="preserve"><value>Lanjutkan Pemalasan</value></data>
+  <data name="signed_in_as" xml:space="preserve"><value>Masuk sebagai</value></data>
+  <data name="sign_out" xml:space="preserve"><value>Keluar</value></data>
+  <data name="sorting_results" xml:space="preserve"><value>Hasil pengurutan berdasarkan pengaturan Anda, harap tunggu...</value></data>
+  <data name="steam_ignored" xml:space="preserve"><value>Status klien Steam diabaikan</value></data>
+  <data name="steam_running" xml:space="preserve"><value>Steam sedang berjalan</value></data>
+  <data name="accept" xml:space="preserve"><value>Terima</value></data>
+  <data name="add_game_blacklist" xml:space="preserve"><value>Tambahkan Game ke Daftar Hitam</value></data>
+  <data name="auth_data" xml:space="preserve"><value>Data Otentikasi Master Menganggur</value></data>
+  <data name="cookie_warning" xml:space="preserve"><value>Tampilkan informasi di atas
+
+[PERINGATAN]
+Jangan bagikan informasi ini kepada siapa pun,
+karena berpotensi digunakan oleh penyerang untuk masuk
+akun Steam Anda.</value></data>
+  <data name="idle_individual" xml:space="preserve"><value>Menganggur setiap game satu per satu</value></data>
+  <data name="idle_simultaneous" xml:space="preserve"><value>Game idle secara bersamaan hingga 2 jam, lalu satu per satu</value></data>
+  <data name="idling_order" xml:space="preserve"><value>Perintah Pemalasan</value></data>
+  <data name="interface_language" xml:space="preserve"><value>Bahasa Antarmuka</value></data>
+  <data name="minimize_to_tray" xml:space="preserve"><value>Minimalkan Idle Master ke baki sistem</value></data>
+  <data name="order_default" xml:space="preserve"><value>Default (Urutan Abjad)</value></data>
+  <data name="order_most" xml:space="preserve"><value>Prioritaskan game dengan jumlah drop terbanyak yang tersedia</value></data>
+  <data name="please_login" xml:space="preserve"><value>Silakan Masuk ke Steam</value></data>
+  <data name="release_notes_title" xml:space="preserve"><value>Catatan Rilis Master Menganggur</value></data>
+  <data name="saving_info" xml:space="preserve"><value>Idle Master sedang menyimpan informasi Anda</value></data>
+  <data name="this_session" xml:space="preserve"><value>Sesi ini</value></data>
+  <data name="update" xml:space="preserve"><value>Pembaruan</value></data>
+  <data name="validating" xml:space="preserve"><value>Memvalidasi...</value></data>
+  <data name="add_game_whitelist" xml:space="preserve"><value>Tambahkan Game ke Daftar Putih</value></data>
+  <data name="whitelist" xml:space="preserve"><value>Daftar putih</value></data>
+  <data name="helper_steam_failed" xml:space="preserve"><value>Inisialisasi Steam gagal. Periksa apakah klien Steam berjalan dan masuk.</value></data>
+  <data name="helper_invalid_id" xml:space="preserve"><value>Pembantu menerima AppID yang tidak valid.</value></data>
+  <data name="helper_unexpected_exit" xml:space="preserve"><value>Helper keluar secara tidak terduga (kode {1} ).</value></data>
+  <data name="helper_starting" xml:space="preserve"><value>Mulai…</value></data>
+  <data name="session_unavailable" xml:space="preserve"><value>Komunitas Steam tidak tersedia · coba lagi dalam 1 menit</value></data>
+  <data name="copy_details" xml:space="preserve"><value>Salin detailnya</value></data>
+  <data name="failure_count" xml:space="preserve"><value>Upaya: {0}</value></data>
+  <data name="test_search" xml:space="preserve"><value>Cari judul yang diinstal berdasarkan nama atau AppID</value></data>
+  <data name="test_scan_failed" xml:space="preserve"><value>Tidak dapat membaca perpustakaan Steam.</value></data>
+  <data name="test_confirmed" xml:space="preserve"><value>{0} ( AppID  {1} ) — Steam dikonfirmasi dalam {2:F2} s.</value></data>
+  <data name="test_stopped" xml:space="preserve"><value>Berhenti</value></data>
+  <data name="timing_pending" xml:space="preserve"><value>Belum ada pengukuran</value></data>
+  <data name="helper_timing" xml:space="preserve"><value>Konfirmasi pembantu pertama: {0}</value></data>
+  <data name="windows_language" xml:space="preserve"><value>bahasa Windows</value></data>
+  <data name="browser_use_account" xml:space="preserve"><value>Gunakan akun Steam ini</value></data>
+  <data name="browser_unavailable" xml:space="preserve"><value>Proses masuk Steam tidak tersedia. Periksa Runtime Microsoft Edge WebView2 atau gunakan kolom manual di Pengaturan.</value></data>
+  <data name="sign_out_before_edit" xml:space="preserve"><value>Keluar sebelum memasuki sesi Steam yang berbeda.</value></data>
+  <data name="diagnostics_title" xml:space="preserve"><value>Diagnostik</value></data>
+  <data name="shutdown_after" xml:space="preserve"><value>Matikan Windows setelah selesai</value></data>
+  <data name="whitelist_mode" xml:space="preserve"><value>Hanya permainan yang diperbolehkan (lihat menu File)</value></data>
+  <data name="confirm_shutdown" xml:space="preserve"><value>Matikan Windows saat pemalasan selesai? Pengaturan ini berlaku satu kali.</value></data>
+  <data name="shutdown_pending" xml:space="preserve"><value>Komputer Anda akan dimatikan. Pilih Batal agar tetap berjalan.</value></data>
+  <data name="manual_signin" xml:space="preserve"><value>Masukkan detail sesi secara manual</value></data>
+  <data name="cards_stalled_only" xml:space="preserve"><value>Kartu yang tersisa tersisa: {0}, tidak berubah selama {1} jam {2} menit. Ini adalah satu-satunya permainan yang memenuhi syarat.</value></data>
+  <data name="queue_title" xml:space="preserve"><value>Antrian permainan</value></data>
+  <data name="queue_only" xml:space="preserve"><value>Hanya permainan yang memenuhi syarat</value></data>
+  <data name="queue_last" xml:space="preserve"><value>Hitungan terakhir yang dikonfirmasi: {0}</value></data>
+  <data name="rotation_read_failed" xml:space="preserve"><value>Pengamatan dimulai kembali setelah pembacaan gagal</value></data>
+  <data name="queue_active" xml:space="preserve"><value>Aktif</value></data>
+  <data name="queue_waiting" xml:space="preserve"><value>Menunggu</value></data>
+  <data name="queue_hold" xml:space="preserve"><value>Biarkan game ini tetap aktif</value></data>
+  <data name="queue_front" xml:space="preserve"><value>Pindah ke depan</value></data>
+  <data name="rotation_helper_reset" xml:space="preserve"><value>Pengamatan dimulai kembali setelah helper keluar</value></data>
+  <data name="private_game_skipped" xml:space="preserve"><value>Dilewati karena Steam menandai game ini sebagai pribadi. Permainan pribadi tidak dapat menghasilkan kartu perdagangan.</value></data>
+  <data name="steam_remember_session" xml:space="preserve"><value>Ingat sesi Steam di PC ini</value></data>
+  <data name="privacy_unauthorized" xml:space="preserve"><value>Steam menolak akses ke daftar permainan pribadi (HTTP 401).</value></data>
+  <data name="privacy_continued" xml:space="preserve"><value>Pemeriksaan privasi dilewati untuk sesi ini. Permainan pribadi mungkin ada dalam antrian.</value></data>
+</root>
