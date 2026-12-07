@@ -2,7 +2,7 @@
 
 Idle Master Extended lit le nombre de cartes restantes sur tes badges Steam et lance un processus auxiliaire pour les jeux admissibles. Steam décide quand les cartes sont attribuées.
 
-**Version actuelle : 1.12.0 pour Windows x64.** [Télécharger le ZIP Windows](https://github.com/asalemo/idle_master_extended_updated/releases/latest) · [Guide en français](https://github.com/asalemo/idle_master_extended_updated/wiki/Premiers-pas) · [English](README.md)
+**Version actuelle : 1.12.1 pour Windows x64.** [Télécharger le ZIP Windows](https://github.com/asalemo/idle_master_extended_updated/releases/latest) · [Guide en français](https://github.com/asalemo/idle_master_extended_updated/wiki/Premiers-pas) · [English](README.md)
 
 1. Extrais le ZIP complet et ouvre Steam, puis `IdleMasterExtended.exe`.
 2. Choisis la connexion Steam ou la saisie manuelle. L’option **Mémoriser la session Steam sur ce PC** est facultative. Windows chiffre la session pour ton compte et Idle Master la vérifie au démarrage. **Se déconnecter** efface la copie locale.

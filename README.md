@@ -2,7 +2,7 @@
 
 Idle Master Extended reads the trading card drops remaining on your Steam badges and runs a helper for eligible games. Steam decides when cards drop.
 
-**Current version: 1.12.0 for Windows x64.** [Download the Windows ZIP](https://github.com/asalemo/idle_master_extended_updated/releases/latest) · [User guide](https://github.com/asalemo/idle_master_extended_updated/wiki) · [Français](README.fr.md)
+**Current version: 1.12.1 for Windows x64.** [Download the Windows ZIP](https://github.com/asalemo/idle_master_extended_updated/releases/latest) · [User guide](https://github.com/asalemo/idle_master_extended_updated/wiki) · [Français](README.fr.md)
 
 ## Getting started
 

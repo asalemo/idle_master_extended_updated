@@ -419,8 +419,7 @@ namespace IdleMasterExtended
             if (!rotate) return false;
 
             statistics.MarkRotation(badge.AppId, elapsed.Value);
-            deferredGames.Remove(badge.AppId);
-            deferredGames.Add(badge.AppId);
+            DeferGame(badge.AppId);
             NextIdle();
             return true;
         }
@@ -581,6 +580,7 @@ namespace IdleMasterExtended
                 GamesState.Visible = false;
                 btnPause.Visible = false;
                 btnSkip.Visible = false;
+                skipGameToolStripMenuItem.Enabled = false;
                 lblCurrentStatus.Text = localization.strings.not_ingame;
                 lblHoursPlayed.Visible = false;
                 picIdleStatus.Visible = false;
@@ -1008,7 +1008,7 @@ namespace IdleMasterExtended
                         filterStatus.Visible = true;
                     }
                     bool active = CurrentBadge != null && desiredHelpers.Contains(CurrentBadge);
-                    skip.Enabled = active && eligible.Count > 1;
+                    skip.Enabled = CanSkipCurrentGame();
                     hold.Enabled = active && !Settings.Default.IdlingModeWhitelist;
                     hold.Text = TextFor(active && heldGame == CurrentBadge.AppId ? "queue_release" : "queue_hold");
                     totals.Text = string.Format(TextFor("queue_totals"), statistics.getSessionCardIdled(), statistics.Completed, statistics.Failures);
@@ -1053,10 +1053,7 @@ namespace IdleMasterExtended
                 };
                 skip.Click += (o, e) =>
                 {
-                    if (CurrentBadge == null || !desiredHelpers.Contains(CurrentBadge) || !CanIdleBadges.Any(b => b != CurrentBadge)) return;
-                    deferredGames.Remove(CurrentBadge.AppId);
-                    deferredGames.Add(CurrentBadge.AppId);
-                    NextIdle();
+                    SkipCurrentGame();
                     refresh();
                 };
                 hold.Click += (o, e) =>
@@ -1097,6 +1094,7 @@ namespace IdleMasterExtended
         internal void UpdateStateInfo()
         {
             RefreshObservation();
+            UpdateSkipControls();
             if (ReloadCount == 0)
             {
                 int numberOfCardsInIdle = CanIdleBadges.Count(b => b.SteamReady && b.InIdle);
@@ -1492,37 +1490,41 @@ namespace IdleMasterExtended
             btnPause.Visible = true;
             pauseIdlingToolStripMenuItem.Enabled = true;
 
-            if (Settings.Default.fastMode || Settings.Default.IdlingModeWhitelist)
-            {
-                btnSkip.Visible = false;
-                skipGameToolStripMenuItem.Enabled = false;
-            }
-            else
-            {
-                btnSkip.Visible = true;
-                skipGameToolStripMenuItem.Enabled = true;
-            }
+            UpdateSkipControls();
         }
 
-        private async void btnSkip_Click(object sender, EventArgs e)
+        private bool CanSkipCurrentGame() => IsSteamReady && !pausedForTest &&
+            !Settings.Default.IdlingModeWhitelist && CurrentBadge != null &&
+            desiredHelpers.Count == 1 && desiredHelpers.Contains(CurrentBadge) &&
+            CanIdleBadges.Any(badge => badge.AppId != CurrentBadge.AppId);
+
+        private void UpdateSkipControls()
         {
-            if (!IsSteamReady)
-                return;
+            bool canSkip = CanSkipCurrentGame();
+            btnSkip.Visible = canSkip;
+            skipGameToolStripMenuItem.Enabled = canSkip;
+        }
 
-            StopIdle();
-            AllBadges.RemoveAll(b => Equals(b, CurrentBadge));
+        private void DeferGame(int appId)
+        {
+            deferredGames.Remove(appId);
+            deferredGames.Add(appId);
+        }
 
-            if (!CanIdleBadges.Any())
-            {
-                // If there are no more games to idle, reload the badges
-                picReadingPage.Visible = true;
-                lblIdle.Visible = false;
-                lblDrops.Visible = true;
-                lblDrops.Text = localization.strings.reading_badge_page + ", " + localization.strings.please_wait;
-                await LoadBadgesAsync();
-            }
+        private void SkipCurrentGame()
+        {
+            if (!CanSkipCurrentGame()) return;
 
-            StartIdle();
+            int appId = CurrentBadge.AppId;
+            if (priorityGame == appId) priorityGame = null;
+            DeferGame(appId);
+            Program.Trace($"AppID {appId}: skipped manually; moving to the next game");
+            NextIdle();
+        }
+
+        private void btnSkip_Click(object sender, EventArgs e)
+        {
+            SkipCurrentGame();
         }
 
         private void btnPause_Click(object sender, EventArgs e)
@@ -1674,7 +1676,7 @@ namespace IdleMasterExtended
 
         private void skipGameToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            btnSkip.PerformClick();
+            SkipCurrentGame();
         }
 
         private void aboutToolStripMenuItem_Click(object sender, EventArgs e)
@@ -1960,9 +1962,9 @@ namespace IdleMasterExtended
             lblSteamStatus.ForeColor = isSteamRunning ? colorGreen : this.ForeColor; // JN: Changed color of the not connected status
             picSteamStatus.Image = isSteamRunning ? imgTrue : imgFalse; // JN: Supports dark theme
             tmrCheckSteam.Interval = isSteamRunning ? 5000 : 500;
-            skipGameToolStripMenuItem.Enabled = isSteamRunning;
             pauseIdlingToolStripMenuItem.Enabled = isSteamRunning;
             IsSteamReady = isSteamRunning;
+            UpdateSkipControls();
 
         }
 

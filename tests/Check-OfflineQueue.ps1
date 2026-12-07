@@ -181,3 +181,39 @@ if ($auth.Invoke($null,@('{"logged_in":false}',$expected)).ToString() -ne 'Expir
     throw 'Incorrect Steam log-in status'
 }
 'PASS: expired saved sessions are distinguished from unavailable Steam checks'
+$canSkip = $formType.GetMethod('CanSkipCurrentGame',$flags)
+$defer = $formType.GetMethod('DeferGame',$flags)
+$settingsType = $app.GetType('IdleMasterExtended.Properties.Settings')
+$currentSettings = $settingsType.GetProperty('Default',[Reflection.BindingFlags]'Static,Public').GetValue($null)
+$fastMode = $settingsType.GetProperty('fastMode')
+$whitelistMode = $settingsType.GetProperty('IdlingModeWhitelist')
+$previousFastMode = $fastMode.GetValue($currentSettings)
+$previousWhitelistMode = $whitelistMode.GetValue($currentSettings)
+try {
+    $fastMode.SetValue($currentSettings,$true)
+    $whitelistMode.SetValue($currentSettings,$false)
+    $form.IsSteamReady = $true
+    $form.CurrentBadge = $badges[0]
+    $formType.GetField('privacyVerified',$flags).SetValue($form,$true)
+    $formType.GetField('privateGames',$flags).SetValue($form,[Collections.Generic.HashSet[int]]::new())
+    $helpers = [Activator]::CreateInstance($activeType)
+    [void]$helpers.Add($badges[0])
+    $formType.GetField('desiredHelpers',$flags).SetValue($form,$helpers)
+    if (!$canSkip.Invoke($form,@())) { throw 'Fast mode must permit skipping a solo game with another eligible game' }
+    $deferred = [Collections.Generic.List[int]]::new()
+    $formType.GetField('deferredGames',$flags).SetValue($form,$deferred)
+    $defer.Invoke($form,@($form.CurrentBadge.AppId))
+    if ((First-QueuedApp $true) -ne $badges[1].AppId -or $form.AllBadges.Count -ne 2) {
+        throw 'Skipping must defer the current game and leave its badge in the queue'
+    }
+    [void]$helpers.Add($badges[1])
+    if ($canSkip.Invoke($form,@())) { throw 'An ambiguous multi-game selection cannot be skipped' }
+    [void]$helpers.Remove($badges[1])
+    $badges[1].RemainingCard = 0
+    if ($canSkip.Invoke($form,@())) { throw 'Cannot skip the only eligible game' }
+}
+finally {
+    $fastMode.SetValue($currentSettings,$previousFastMode)
+    $whitelistMode.SetValue($currentSettings,$previousWhitelistMode)
+}
+'PASS: manual skip works in fast solo mode and defers the game without removing its badge'
