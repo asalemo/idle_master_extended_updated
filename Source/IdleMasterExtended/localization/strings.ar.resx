@@ -340,4 +340,22 @@
   <data name="steam_remember_session" xml:space="preserve"><value>تذكر جلسة Steam هذه على هذا الكمبيوتر</value></data>
   <data name="privacy_unauthorized" xml:space="preserve"><value>رفض Steam الوصول إلى قائمة الألعاب الخاصة (HTTP 401).</value></data>
   <data name="privacy_continued" xml:space="preserve"><value>تم تخطي التحقق من الخصوصية لهذه الجلسة. قد تكون الألعاب الخاصة في قائمة الانتظار.</value></data>
+  <data name="diagnostic_game_summaries" xml:space="preserve"><value>ملخصات الألعاب</value></data>
+  <data name="diagnostic_game_summary" xml:space="preserve"><value>{0} (AppID {1}) — البطاقات {2} → {3} | مدة تشغيل المساعد {4:F1} دقيقة | آخر قراءة مؤكدة {5} | القراءات الفاشلة {6}</value></data>
+  <data name="queue_uninstalled_filter" xml:space="preserve"><value>ألعاب مملوكة وغير مثبتة</value></data>
+  <data name="queue_uninstalled_loading" xml:space="preserve"><value>جارٍ التحقق من ملكية الألعاب وحالة تثبيتها…</value></data>
+  <data name="queue_uninstalled_error" xml:space="preserve"><value>تعذر التحقق. تحقق من Steam ومحركات أقراص المكتبة.</value></data>
+  <data name="queue_uninstalled_count" xml:space="preserve"><value>الألعاب المطابقة: {0}</value></data>
+  <data name="cards_overview_title" xml:space="preserve"><value>البطاقات المتبقية</value></data>
+  <data name="cards_overview_reason" xml:space="preserve"><value>الحالة المعروفة</value></data>
+  <data name="cards_overview_empty" xml:space="preserve"><value>لا توجد بطاقات متبقية في الشارات التي قُرئت حتى الآن.</value></data>
+  <data name="cards_overview_games" xml:space="preserve"><value>{0} لعبة بها بطاقات متبقية</value></data>
+  <data name="cards_overview_private" xml:space="preserve"><value>موسومة كخاصة على Steam</value></data>
+  <data name="cards_overview_excluded" xml:space="preserve"><value>مستبعدة وفق إعدادات قائمة الانتظار</value></data>
+  <data name="cards_overview_helper" xml:space="preserve"><value>تعطل مساعد Steam</value></data>
+  <data name="cards_overview_read" xml:space="preserve"><value>تعذرت قراءة الشارة</value></data>
+  <data name="cards_overview_unchanged" xml:space="preserve"><value>لم يتغير العدد لمدة {0} دقيقة قبل التبديل</value></data>
+  <data name="cards_overview_active" xml:space="preserve"><value>نشطة · في انتظار بطاقة</value></data>
+  <data name="cards_overview_waiting" xml:space="preserve"><value>في انتظار الدور التالي</value></data>
+  <data name="cards_overview_untried" xml:space="preserve"><value>لم تُجرّب في هذه الجلسة</value></data>
 </root>

@@ -65,12 +65,15 @@ namespace IdleMasterExtended
             fileToolStripMenuItem.DropDownItems.Add(retryHelpers);
             retryHelpers.Visible = false;
             diagnostics.Visible = false;
+            diagnostics.DropDownItems.Add(gameSummaries);
+            gameSummaries.Click += (sender, args) => ShowGameSummaries();
             mnuTop.Items.Add(diagnostics);
             AllBadges = new List<Badge>();
         }
 
         #region BADGES
         private HashSet<int> privateGames;
+        private readonly Dictionary<int, Badge> overviewBadges = new Dictionary<int, Badge>();
         private bool privacyVerified;
         private bool continueWithoutPrivacy;
         private readonly ToolStripMenuItem continueWithoutPrivacyItem = new ToolStripMenuItem { Visible = false };
@@ -158,7 +161,7 @@ namespace IdleMasterExtended
                                 statistics.Observe(earlyGame.AppId, earlyGame.RemainingCard);
                                 if (!read.Value) { ForgetHelper(earlyGame); earlyGame = null; }
                             }
-                            else statistics.Failed();
+                            else statistics.FailedRead(earlyGame.AppId);
                             nextEarlyRead = sessionClock.Elapsed + TimeSpan.FromMinutes(read.HasValue ? 5 : 1);
                         }
                         fetch.Start();
@@ -221,7 +224,7 @@ namespace IdleMasterExtended
             return response;
         }
 
-        private static int ExtractTotalBadgePages(HtmlDocument document)
+        internal static int ExtractTotalBadgePages(HtmlDocument document)
         {
             int lastPage = 1;
             var links = document.DocumentNode.SelectNodes("//a[@class='pagelink']");
@@ -272,41 +275,54 @@ namespace IdleMasterExtended
             if (rows == null) throw new InvalidDataException("Unrecognized Steam badge page.");
             foreach (var badge in rows)
             {
-                var appIdNode = badge.SelectSingleNode(".//a[@class=\"badge_row_overlay\"]").Attributes["href"].Value;
-                var appid = Regex.Match(appIdNode, @"gamecards/(\d+)/").Groups[1].Value;
-
-                if (string.IsNullOrWhiteSpace(appid) || Settings.Default.blacklist.Contains(appid) || appid == "368020" || appid == "335590" || appIdNode.Contains("border=1"))
-                {
-                    continue;
-                }
+                var link = badge.SelectSingleNode(".//a[@class='badge_row_overlay']");
+                string href = link?.GetAttributeValue("href", "") ?? "";
+                string appid = Regex.Match(href, @"gamecards/(\d+)/").Groups[1].Value;
+                if (!int.TryParse(appid, out var id) || id <= 0 || href.Contains("border=1")) continue;
 
                 var hoursNode = badge.SelectSingleNode(".//div[@class=\"badge_title_stats_playtime\"]");
                 var hours = hoursNode == null ? string.Empty : Regex.Match(hoursNode.InnerText, @"[0-9\.,]+").Value;
 
                 var nameNode = badge.SelectSingleNode(".//div[@class=\"badge_title\"]");
-                var name = WebUtility.HtmlDecode(nameNode.FirstChild.InnerText).Trim();
+                var name = WebUtility.HtmlDecode(nameNode?.FirstChild?.InnerText ?? appid).Trim();
 
                 var cards = Badge.ReadRemainingCards(badge);
                 if (cards == null) continue;
 
-                if (cards != "0" && privateGames != null && privateGames.Contains(int.Parse(appid)))
+                if (privateGames?.Contains(id) == true || IsExcludedFromQueue(appid))
                 {
-                    IsPrivateCandidate(new Badge(appid, name, cards, hours));
+                    var excluded = new Badge(appid, name, cards, hours);
+                    overviewBadges[id] = excluded;
+                    if (excluded.RemainingCard > 0) IsPrivateCandidate(excluded);
                     continue;
                 }
-                if (byId.TryGetValue(appid, out var badgeInMemory))
-                {
-                    badgeInMemory.UpdateStats(cards, hours);
-                    statistics.Observe(badgeInMemory.AppId, badgeInMemory.RemainingCard);
-                }
+
+                if (byId.TryGetValue(appid, out var game))
+                    game.UpdateStats(cards, hours);
                 else
                 {
-                    var added = new Badge(appid, name, cards, hours);
-                    AllBadges.Add(added);
-                    statistics.Observe(added.AppId, added.RemainingCard);
-                    byId.Add(appid, added);
+                    game = new Badge(appid, name, cards, hours);
+                    AllBadges.Add(game);
+                    byId.Add(appid, game);
                 }
+                overviewBadges[id] = game;
+                statistics.Observe(id, game.RemainingCard);
             }
+        }
+
+        private static bool IsExcludedFromQueue(string id) =>
+            Settings.Default.blacklist.Contains(id) || id == "368020" || id == "335590";
+
+        private CardOverviewRow[] ReadCardOverview()
+        {
+            return overviewBadges.Values
+                .Where(badge => badge.RemainingCard > 0)
+                .OrderBy(badge => badge.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(badge => new CardOverviewRow(badge, CardOverviewRow.Describe(
+                    privateGames?.Contains(badge.AppId) == true,
+                    IsExcludedFromQueue(badge.StringId) || (Settings.Default.IdleOnlyPlayed && badge.HoursPlayed <= 0),
+                    desiredHelpers.Contains(badge), statistics.ProgressFor(badge.AppId))))
+                .ToArray();
         }
 
         internal static Badge EarlyCandidate(IEnumerable<Badge> candidates, string sort, bool solo, bool preferPlayed)
@@ -328,14 +344,21 @@ namespace IdleMasterExtended
         private readonly DropProgress dropProgress = new DropProgress();
         private readonly List<int> deferredGames = new List<int>();
 
-        private List<Badge> QueueCandidates()
+        private bool PrioritizeActiveDrops => !Settings.Default.IdlingModeWhitelist &&
+            (string.IsNullOrEmpty(Settings.Default.sort) || Settings.Default.sort == "default");
+
+        private List<Badge> QueueCandidates() =>
+            RankQueue(CanIdleBadges, deferredGames, statistics, PrioritizeActiveDrops);
+
+        internal static List<Badge> RankQueue(IEnumerable<Badge> eligible, List<int> deferred,
+            Statistics statistics, bool prioritizeActiveDrops)
         {
-            var eligible = CanIdleBadges.ToList();
-            if (deferredGames.Count == 0) return eligible;
-            var fresh = eligible.Where(b => !deferredGames.Contains(b.AppId)).ToList();
-            if (fresh.Count > 0) return fresh;
+            var fresh = eligible.Where(b => !deferred.Contains(b.AppId));
+            var ranked = (prioritizeActiveDrops
+                ? fresh.OrderByDescending(b => statistics.HasActiveDrop(b.AppId))
+                : fresh).ToList();
             // Revisit deferred titles in the order they stalled.
-            return eligible.OrderBy(b => deferredGames.IndexOf(b.AppId)).Take(1).ToList();
+            return ranked.Count != 0 ? ranked : eligible.OrderBy(b => deferred.IndexOf(b.AppId)).Take(1).ToList();
         }
 
         public async Task CheckCardDrops(Badge badge)
@@ -349,7 +372,7 @@ namespace IdleMasterExtended
                 Program.Trace($"AppID {badge.AppId}: badge read failed");
                 dropProgress.Reset();
                 failedAt = DateTime.Now;
-                statistics.Failed();
+                statistics.FailedRead(badge.AppId);
                 observationReason = TextFor("rotation_read_failed");
                 TimeLeft = 60;
                 return;
@@ -395,6 +418,7 @@ namespace IdleMasterExtended
             }
             if (!rotate) return false;
 
+            statistics.MarkRotation(badge.AppId, elapsed.Value);
             deferredGames.Remove(badge.AppId);
             deferredGames.Add(badge.AppId);
             NextIdle();
@@ -543,6 +567,8 @@ namespace IdleMasterExtended
             dropProgress.Reset();
             firstHelperClock.Reset();
             helperMonitor.Stop();
+            foreach (var active in desiredHelpers)
+                statistics.StopGame(active.AppId, sessionClock.Elapsed);
             desiredHelpers.Clear();
             retryAt.Clear();
             retryHelpers.Visible = false;
@@ -657,6 +683,7 @@ namespace IdleMasterExtended
         private void ForgetHelper(Badge badge)
         {
             desiredHelpers.Remove(badge);
+            statistics.StopGame(badge.AppId, sessionClock.Elapsed);
             retryAt.Remove(badge);
             badge.StopIdle();
         }
@@ -676,10 +703,17 @@ namespace IdleMasterExtended
             badge.Idle(this, (code, detail) =>
             {
                 if (Disposing || IsDisposed || session != idleSession || !desiredHelpers.Contains(badge)) return;
+                statistics.StopGame(badge.AppId, sessionClock.Elapsed);
                 if (badge == CurrentBadge) { dropProgress.Reset(); observationReason = TextFor("rotation_helper_reset"); }
                 retryAt[badge] = DateTime.UtcNow.AddMinutes(1);
+                statistics.HelperFailed(badge.AppId);
                 RecordHelperFailure(badge, code, detail);
                 UpdateStateInfo();
+            }, () =>
+            {
+                if (session != idleSession || !desiredHelpers.Contains(badge)) return;
+                statistics.StartGame(badge.AppId, badge.Name, sessionClock.Elapsed);
+                diagnostics.Visible = true;
             });
         }
 
@@ -712,6 +746,31 @@ namespace IdleMasterExtended
             RecordDiagnostic(badge, reason, 1);
         }
 
+        private readonly ToolStripMenuItem gameSummaries = new ToolStripMenuItem();
+
+        private void ShowGameSummaries()
+        {
+            using (var dialog = new Form { Text = TextFor("diagnostic_game_summaries"), Width = 850, Height = 400,
+                StartPosition = FormStartPosition.CenterParent })
+            {
+                var list = new ListBox { Dock = DockStyle.Fill, HorizontalScrollbar = true };
+                var now = sessionClock.Elapsed;
+                var summaries = statistics.Games
+                    .Where(entry => entry.Value.Name != null || entry.Value.FailedReads > 0)
+                    .OrderByDescending(entry => entry.Value.LastRead)
+                    .Select(entry =>
+                    {
+                        var game = entry.Value;
+                        return string.Format(TextFor("diagnostic_game_summary"), game.Name ?? entry.Key.ToString(), entry.Key,
+                            game.FirstCount?.ToString() ?? "—", game.LastCount?.ToString() ?? "—",
+                            game.TimeAt(now).TotalMinutes, game.LastRead?.ToString("T") ?? "—", game.FailedReads);
+                    }).ToArray();
+                list.Items.AddRange(summaries);
+                dialog.Controls.Add(list);
+                dialog.ShowDialog(this);
+            }
+        }
+
         private void RecordDiagnostic(Badge badge, string reason, int occurrences, bool allowRetry = true)
         {
             int appId = badge == null ? 0 : badge.AppId;
@@ -736,7 +795,7 @@ namespace IdleMasterExtended
                     try { Clipboard.SetDataObject(item.Text, true, 0, 0); }
                     catch (ExternalException) { Logger.Report(localization.strings.ResourceManager.GetString("clipboard_busy")); }
                 });
-                if (diagnostics.DropDownItems.Count == 50)
+                if (diagnostics.DropDownItems.Count == 51)
                 {
                     var oldest = diagnostics.DropDownItems[49];
                     diagnostics.DropDownItems.Remove(oldest);
@@ -750,7 +809,7 @@ namespace IdleMasterExtended
             string source = badge == null ? "" : $"{badge} (AppID {appId}) — ";
             item.Text = $"{DateTime.Now:T}  {source}{reason} ({attempts})";
             diagnostics.DropDownItems.Insert(0, item);
-            diagnostics.Text = localization.strings.ResourceManager.GetString("diagnostics_title") + $" ({diagnostics.DropDownItems.Count})";
+            diagnostics.Text = localization.strings.ResourceManager.GetString("diagnostics_title") + $" ({diagnostics.DropDownItems.Count - 1})";
             diagnostics.Visible = true;
         }
 
@@ -892,14 +951,23 @@ namespace IdleMasterExtended
             {
                 var list = new ListBox { Dock = DockStyle.Fill, DisplayMember = "Name" };
                 var actions = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true };
-                var totals = new Label { Dock = DockStyle.Top, Height = 30 };
+                var totals = new Label { AutoSize = true };
+                var filterToggle = new CheckBox { Text = TextFor("queue_uninstalled_filter"), AutoSize = true,
+                    Enabled = !Settings.Default.IdlingModeWhitelist && SteamProfile.HasSession };
+                var filterStatus = new Label { AutoSize = true, AccessibleRole = AccessibleRole.StatusBar, Visible = false };
+                var header = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true,
+                    FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(6) };
+                header.Controls.AddRange(new Control[] { totals, filterToggle, filterStatus });
+                QueueFilter filter = null;
+                var browser = SteamBrowserSession.Active;
+                var manual = ManualSession.Current;
                 var skip = new Button { Text = TextFor("queue_skip"), AutoSize = true };
                 var hold = new Button { AutoSize = true };
                 var front = new Button { Text = TextFor("queue_front"), AutoSize = true };
                 actions.Controls.AddRange(new Control[] { skip, hold, front });
                 dialog.Controls.Add(list);
                 dialog.Controls.Add(actions);
-                dialog.Controls.Add(totals);
+                dialog.Controls.Add(header);
                 list.FormattingEnabled = true;
                 list.Format += (o, e) =>
                 {
@@ -912,9 +980,17 @@ namespace IdleMasterExtended
                 {
                     var selected = list.SelectedItem as Badge;
                     var eligible = CanIdleBadges.ToList();
-                    var ordered = eligible.OrderBy(b => desiredHelpers.Contains(b) ? 0 : b.AppId == priorityGame ? 1
+                    if (filter != null && (!SteamProfile.HasSession || browser != SteamBrowserSession.Active ||
+                        manual != ManualSession.Current))
+                    {
+                        filter = null;
+                        filterToggle.Checked = false;
+                    }
+                    var visible = filter == null ? eligible : eligible.Where(filter.Matches);
+                    var ordered = visible.OrderBy(b => desiredHelpers.Contains(b) ? 0 : b.AppId == priorityGame ? 1
                         : deferredGames.Contains(b.AppId) ? 4
                         : (Settings.Default.fastMode || Settings.Default.OneThenMany) && b.HoursPlayed >= 2 ? 2 : 3)
+                        .ThenByDescending(b => PrioritizeActiveDrops && !deferredGames.Contains(b.AppId) && statistics.HasActiveDrop(b.AppId))
                         .ThenBy(b => deferredGames.IndexOf(b.AppId)).ToArray();
                     list.BeginUpdate();
                     try
@@ -922,13 +998,58 @@ namespace IdleMasterExtended
                         list.Items.Clear();
                         list.Items.AddRange(ordered);
                         list.SelectedItem = selected ?? CurrentBadge;
+                        if (list.SelectedIndex < 0 && list.Items.Count != 0) list.SelectedIndex = 0;
                     }
                     finally { list.EndUpdate(); }
+                    front.Enabled = list.SelectedIndex >= 0;
+                    if (filter != null)
+                    {
+                        filterStatus.Text = string.Format(TextFor("queue_uninstalled_count"), ordered.Length);
+                        filterStatus.Visible = true;
+                    }
                     bool active = CurrentBadge != null && desiredHelpers.Contains(CurrentBadge);
                     skip.Enabled = active && eligible.Count > 1;
                     hold.Enabled = active && !Settings.Default.IdlingModeWhitelist;
                     hold.Text = TextFor(active && heldGame == CurrentBadge.AppId ? "queue_release" : "queue_hold");
                     totals.Text = string.Format(TextFor("queue_totals"), statistics.getSessionCardIdled(), statistics.Completed, statistics.Failures);
+                };
+                filterToggle.CheckedChanged += async (o, e) =>
+                {
+                    if (!filterToggle.Checked)
+                    {
+                        filter = null;
+                        filterStatus.Visible = false;
+                        refresh();
+                        return;
+                    }
+
+                    filterToggle.Enabled = false;
+                    filterStatus.Text = TextFor("queue_uninstalled_loading");
+                    filterStatus.Visible = true;
+                    try
+                    {
+                        var loaded = await QueueFilter.LoadAsync();
+                        if (dialog.IsDisposed) return;
+                        if (!SteamProfile.HasSession || browser != SteamBrowserSession.Active ||
+                            manual != ManualSession.Current)
+                            throw new InvalidOperationException("The Steam session changed.");
+                        filter = loaded;
+                    }
+                    catch (Exception)
+                    {
+                        if (dialog.IsDisposed) return;
+                        filterToggle.Checked = false;
+                        filterStatus.Text = TextFor("queue_uninstalled_error");
+                        filterStatus.Visible = true;
+                    }
+                    finally
+                    {
+                        if (!dialog.IsDisposed)
+                        {
+                            filterToggle.Enabled = SteamProfile.HasSession;
+                            refresh();
+                        }
+                    }
                 };
                 skip.Click += (o, e) =>
                 {
@@ -1130,16 +1251,20 @@ namespace IdleMasterExtended
             signInRequest++;
             ForgetRememberedSteamSession();
             privateGames = null;
+            overviewBadges.Clear();
             privacyVerified = continueWithoutPrivacy = false;
             continueWithoutPrivacyItem.Visible = false;
             reportedPrivateGames.Clear();
-            diagnostics.DropDownItems.Clear();
+            foreach (var item in diagnostics.DropDownItems.OfType<DiagnosticItem>().ToArray())
+                item.Dispose();
+            diagnostics.Text = TextFor("diagnostics_title");
             diagnostics.Visible = false;
             deferredGames.Clear();
             priorityGame = null;
             statistics = new Statistics();
             SteamBrowserSession.Disconnect();
             ManualSession.Current = null;
+            validatedManualSession = null;
 
             // Stop the steam-idle process
             StopIdle();
@@ -1194,6 +1319,7 @@ namespace IdleMasterExtended
         }
 
         private bool rememberSteamSession;
+        private ManualSession validatedManualSession;
         private int signInRequest;
 
         private void ForgetRememberedSteamSession()
@@ -1220,6 +1346,7 @@ namespace IdleMasterExtended
                 Program.Trace("saved Steam session validated");
                 rememberSteamSession = true;
                 ManualSession.Current = saved;
+                validatedManualSession = saved;
                 tmrReadyToGo.Start();
             }
             catch (Exception) { if (!IsDisposed) Logger.Report(TextFor("steam_remember_failed")); }
@@ -1231,9 +1358,16 @@ namespace IdleMasterExtended
 
             InterfaceLanguage.Apply(Settings.Default.language);
             RightToLeft = InterfaceLanguage.IsRightToLeft ? RightToLeft.Yes : RightToLeft.No;
+            diagnostics.Text = TextFor("diagnostics_title");
+            gameSummaries.Text = TextFor("diagnostic_game_summaries");
             Shown += async (s, args) => await RestoreSteamSessionAsync();
 
             fileToolStripMenuItem.DropDownItems.Add(TextFor("queue_title"), null, (senderMenu, args) => ShowQueue());
+            fileToolStripMenuItem.DropDownItems.Add(TextFor("cards_overview_title"), null, (senderMenu, args) =>
+            {
+                using (var overview = new CardOverviewForm(ReadCardOverview))
+                    overview.ShowDialog(this);
+            });
             continueWithoutPrivacyItem.Text = TextFor("privacy_continue");
             continueWithoutPrivacyItem.Click += (s, args) =>
             {
@@ -1610,6 +1744,7 @@ namespace IdleMasterExtended
                 {
                     using (var form = new frmSettingsAdvanced())
                         if (form.ShowDialog(this) != DialogResult.OK) return;
+                    validatedManualSession = ManualSession.Current;
                 }
                 else if (!await SteamBrowserSession.ConnectAsync(this)) return;
                 if (IsDisposed || request != signInRequest) return;
@@ -1627,6 +1762,7 @@ namespace IdleMasterExtended
                 }
                 StopIdle();
                 AllBadges.Clear();
+                overviewBadges.Clear();
                 ReloadCount = 0;
                 tmrBadgeReload.Stop();
                 tmrReadyToGo.Interval = 100;
@@ -1700,7 +1836,10 @@ namespace IdleMasterExtended
 
             int session = idleSession;
             var login = ManualSession.Current;
-            var status = await CookieClient.CheckSessionAsync();
+            // The restore and manual sign-in paths already checked this exact session.
+            bool alreadyValidated = login != null && login == validatedManualSession;
+            validatedManualSession = null;
+            var status = alreadyValidated ? SessionStatus.Connected : await CookieClient.CheckSessionAsync();
             if (IsDisposed || Disposing || session != idleSession || login != ManualSession.Current) return;
             tmrReadyToGo.Interval = 100;
             Program.Trace($"Steam session status: {status}");

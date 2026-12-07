@@ -424,4 +424,22 @@ your Steam account.</value>
   <data name="privacy_unauthorized" xml:space="preserve"><value>Steam refused access to the private games list (HTTP 401).</value></data>
   <data name="privacy_continue" xml:space="preserve"><value>Continue without the privacy check (this session only)</value></data>
   <data name="privacy_continued" xml:space="preserve"><value>Privacy check skipped for this session. Private games may be in the queue.</value></data>
+  <data name="diagnostic_game_summaries" xml:space="preserve"><value>Game summaries</value></data>
+  <data name="diagnostic_game_summary" xml:space="preserve"><value>{0} (AppID {1}) — cards {2} → {3} | helper active {4:F1} min | last confirmed read {5} | failed reads {6}</value></data>
+  <data name="queue_uninstalled_filter" xml:space="preserve"><value>Owned and not installed</value></data>
+  <data name="queue_uninstalled_loading" xml:space="preserve"><value>Checking Steam ownership and installed games…</value></data>
+  <data name="queue_uninstalled_error" xml:space="preserve"><value>Could not verify ownership or installed games. Check Steam and your library drives.</value></data>
+  <data name="queue_uninstalled_count" xml:space="preserve"><value>Matching games: {0}</value></data>
+  <data name="cards_overview_title" xml:space="preserve"><value>Cards remaining</value></data>
+  <data name="cards_overview_reason" xml:space="preserve"><value>Known status</value></data>
+  <data name="cards_overview_empty" xml:space="preserve"><value>No remaining cards in the badges read so far.</value></data>
+  <data name="cards_overview_games" xml:space="preserve"><value>{0} games with cards remaining</value></data>
+  <data name="cards_overview_private" xml:space="preserve"><value>Marked private on Steam</value></data>
+  <data name="cards_overview_excluded" xml:space="preserve"><value>Excluded by queue settings</value></data>
+  <data name="cards_overview_helper" xml:space="preserve"><value>Steam helper failed</value></data>
+  <data name="cards_overview_read" xml:space="preserve"><value>Badge read failed</value></data>
+  <data name="cards_overview_unchanged" xml:space="preserve"><value>Count unchanged for {0} min before rotation</value></data>
+  <data name="cards_overview_active" xml:space="preserve"><value>Active · waiting for a card drop</value></data>
+  <data name="cards_overview_waiting" xml:space="preserve"><value>Waiting for another turn</value></data>
+  <data name="cards_overview_untried" xml:space="preserve"><value>Not tried this session</value></data>
 </root>

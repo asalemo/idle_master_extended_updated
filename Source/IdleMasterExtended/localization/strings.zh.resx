@@ -422,4 +422,22 @@
   <data name="privacy_unauthorized" xml:space="preserve"><value>Steam 拒绝访问私人游戏列表 (HTTP 401)。</value></data>
   <data name="privacy_continue" xml:space="preserve"><value>继续而不进行隐私检查（仅限此会话）</value></data>
   <data name="privacy_continued" xml:space="preserve"><value>本次会话跳过了隐私检查。私人游戏可能正在排队中。</value></data>
+  <data name="diagnostic_game_summaries" xml:space="preserve"><value>各游戏摘要</value></data>
+  <data name="diagnostic_game_summary" xml:space="preserve"><value>{0}（AppID {1}）— 卡牌 {2} → {3} | 辅助进程运行 {4:F1} 分钟 | 上次确认读取 {5} | 读取失败 {6} 次</value></data>
+  <data name="queue_uninstalled_filter" xml:space="preserve"><value>已拥有且未安装</value></data>
+  <data name="queue_uninstalled_loading" xml:space="preserve"><value>正在检查 Steam 库和游戏安装状态…</value></data>
+  <data name="queue_uninstalled_error" xml:space="preserve"><value>无法完成验证。请检查 Steam 和库所在的磁盘。</value></data>
+  <data name="queue_uninstalled_count" xml:space="preserve"><value>匹配的游戏：{0}</value></data>
+  <data name="cards_overview_title" xml:space="preserve"><value>剩余卡牌</value></data>
+  <data name="cards_overview_reason" xml:space="preserve"><value>已知状态</value></data>
+  <data name="cards_overview_empty" xml:space="preserve"><value>目前已读取的徽章中没有剩余卡牌。</value></data>
+  <data name="cards_overview_games" xml:space="preserve"><value>{0} 个游戏仍有剩余卡牌</value></data>
+  <data name="cards_overview_private" xml:space="preserve"><value>在 Steam 中标记为私密</value></data>
+  <data name="cards_overview_excluded" xml:space="preserve"><value>已被队列设置排除</value></data>
+  <data name="cards_overview_helper" xml:space="preserve"><value>Steam 辅助进程失败</value></data>
+  <data name="cards_overview_read" xml:space="preserve"><value>徽章读取失败</value></data>
+  <data name="cards_overview_unchanged" xml:space="preserve"><value>切换前计数保持不变 {0} 分钟</value></data>
+  <data name="cards_overview_active" xml:space="preserve"><value>运行中 · 等待卡牌掉落</value></data>
+  <data name="cards_overview_waiting" xml:space="preserve"><value>等待下一轮</value></data>
+  <data name="cards_overview_untried" xml:space="preserve"><value>本次会话尚未尝试</value></data>
 </root>

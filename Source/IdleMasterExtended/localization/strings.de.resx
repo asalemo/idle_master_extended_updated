@@ -418,4 +418,22 @@ um sich bei deinem Steam Account anzumelden!</value>
   <data name="privacy_unauthorized" xml:space="preserve"><value>Steam verweigerte den Zugriff auf die private Spieleliste (HTTP 401).</value></data>
   <data name="privacy_continue" xml:space="preserve"><value>Ohne Datenschutzprüfung fortfahren (nur diese Sitzung)</value></data>
   <data name="privacy_continued" xml:space="preserve"><value>Die Datenschutzprüfung wurde für diese Sitzung übersprungen. Private Spiele können in der Warteschlange stehen.</value></data>
+  <data name="diagnostic_game_summaries" xml:space="preserve"><value>Spielübersichten</value></data>
+  <data name="diagnostic_game_summary" xml:space="preserve"><value>{0} (AppID {1}) — Karten {2} → {3} | Hilfsprozess {4:F1} Min. aktiv | zuletzt bestätigt {5} | Lesefehler {6}</value></data>
+  <data name="queue_uninstalled_filter" xml:space="preserve"><value>Im Besitz und nicht installiert</value></data>
+  <data name="queue_uninstalled_loading" xml:space="preserve"><value>Steam-Besitz und installierte Spiele werden geprüft…</value></data>
+  <data name="queue_uninstalled_error" xml:space="preserve"><value>Prüfung fehlgeschlagen. Prüfe Steam und die Bibliothekslaufwerke.</value></data>
+  <data name="queue_uninstalled_count" xml:space="preserve"><value>Passende Spiele: {0}</value></data>
+  <data name="cards_overview_title" xml:space="preserve"><value>Verbleibende Karten</value></data>
+  <data name="cards_overview_reason" xml:space="preserve"><value>Bekannter Status</value></data>
+  <data name="cards_overview_empty" xml:space="preserve"><value>Bisher wurden keine verbleibenden Karten gefunden.</value></data>
+  <data name="cards_overview_games" xml:space="preserve"><value>{0} Spiele mit verbleibenden Karten</value></data>
+  <data name="cards_overview_private" xml:space="preserve"><value>In Steam als privat markiert</value></data>
+  <data name="cards_overview_excluded" xml:space="preserve"><value>Durch Warteschlangeneinstellungen ausgeschlossen</value></data>
+  <data name="cards_overview_helper" xml:space="preserve"><value>Steam-Hilfsprozess fehlgeschlagen</value></data>
+  <data name="cards_overview_read" xml:space="preserve"><value>Abzeichen konnte nicht gelesen werden</value></data>
+  <data name="cards_overview_unchanged" xml:space="preserve"><value>Zähler vor dem Wechsel {0} Min. unverändert</value></data>
+  <data name="cards_overview_active" xml:space="preserve"><value>Aktiv · wartet auf eine Karte</value></data>
+  <data name="cards_overview_waiting" xml:space="preserve"><value>Wartet auf den nächsten Durchlauf</value></data>
+  <data name="cards_overview_untried" xml:space="preserve"><value>In dieser Sitzung noch nicht versucht</value></data>
 </root>

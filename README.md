@@ -2,7 +2,7 @@
 
 Idle Master Extended reads the trading card drops remaining on your Steam badges and runs a helper for eligible games. Steam decides when cards drop.
 
-**Current version: 1.11.0 for Windows x64.** [Download the Windows ZIP](https://github.com/asalemo/idle_master_extended_updated/releases/latest) · [User guide](https://github.com/asalemo/idle_master_extended_updated/wiki) · [Français](README.fr.md)
+**Current version: 1.12.0 for Windows x64.** [Download the Windows ZIP](https://github.com/asalemo/idle_master_extended_updated/releases/latest) · [User guide](https://github.com/asalemo/idle_master_extended_updated/wiki) · [Français](README.fr.md)
 
 ## Getting started
 
@@ -15,8 +15,12 @@ Idle Master Extended reads the trading card drops remaining on your Steam badges
 
 - The automatic queue skips games marked **Private** in Steam. [Valve explains why private games cannot receive cards](https://help.steampowered.com/en/faqs/view/1150-C06F-4D62-4966).
 - With one active game, the default rotation delay is **120 minutes** without a confirmed change in the badge counter. **File → Game queue** shows upcoming and deferred games and lets you prioritize a title or keep it active.
+- In **File → Game queue**, select **Owned and not installed** to show games Steam confirms you own whose badges have drops left. The filter changes the displayed list.
+- **File → Cards remaining** shows each game’s Steam thumbnail, latest confirmed card count and known status, including private games, rotation and read errors.
 - **File → Test a game** searches installed titles. **Diagnostics** shows why games were skipped, helper failures and rotations. To monitor from a terminal, start the app with `--diagnostics-console` and capture standard output.
 - The interface is available in English, French, German, Italian, Spanish, Portuguese, Simplified Chinese, Arabic, Hindi, Bengali, Indonesian and Urdu, alongside the existing community translations. Older partial translations fall back to English.
+
+[Filter the queue and check remaining cards](https://github.com/asalemo/idle_master_extended_updated/wiki/Getting-started#filter-owned-games-and-check-cards-remaining) · [Offline guide](guides/Getting-started.md)
 
 [Setup and queue guide](https://github.com/asalemo/idle_master_extended_updated/wiki/Getting-started) · [Diagnostics and troubleshooting](https://github.com/asalemo/idle_master_extended_updated/wiki/Diagnostics-and-recovery) · [Building from source](https://github.com/asalemo/idle_master_extended_updated/wiki/Building-from-source)
 

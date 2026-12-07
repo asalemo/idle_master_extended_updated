@@ -418,4 +418,22 @@ tu cuenta de Steam.</value>
   <data name="privacy_unauthorized" xml:space="preserve"><value>Steam rechazó el acceso a la lista de juegos privados (HTTP 401).</value></data>
   <data name="privacy_continue" xml:space="preserve"><value>Continuar sin la verificación de privacidad (solo esta sesión)</value></data>
   <data name="privacy_continued" xml:space="preserve"><value>Se omitió la verificación de privacidad para esta sesión. Es posible que haya juegos privados en la cola.</value></data>
+  <data name="diagnostic_game_summaries" xml:space="preserve"><value>Resúmenes por juego</value></data>
+  <data name="diagnostic_game_summary" xml:space="preserve"><value>{0} (AppID {1}) — cromos {2} → {3} | proceso auxiliar activo {4:F1} min | última lectura confirmada {5} | lecturas fallidas {6}</value></data>
+  <data name="queue_uninstalled_filter" xml:space="preserve"><value>En propiedad y sin instalar</value></data>
+  <data name="queue_uninstalled_loading" xml:space="preserve"><value>Comprobando la propiedad y los juegos instalados…</value></data>
+  <data name="queue_uninstalled_error" xml:space="preserve"><value>No se pudo completar la comprobación. Revisa Steam y las unidades de la biblioteca.</value></data>
+  <data name="queue_uninstalled_count" xml:space="preserve"><value>Juegos que coinciden: {0}</value></data>
+  <data name="cards_overview_title" xml:space="preserve"><value>Cromos restantes</value></data>
+  <data name="cards_overview_reason" xml:space="preserve"><value>Estado conocido</value></data>
+  <data name="cards_overview_empty" xml:space="preserve"><value>Los cromos de las insignias consultadas ya están agotados.</value></data>
+  <data name="cards_overview_games" xml:space="preserve"><value>{0} juegos con cromos restantes</value></data>
+  <data name="cards_overview_private" xml:space="preserve"><value>Marcado como privado en Steam</value></data>
+  <data name="cards_overview_excluded" xml:space="preserve"><value>Excluido por la configuración de la cola</value></data>
+  <data name="cards_overview_helper" xml:space="preserve"><value>Falló el proceso auxiliar de Steam</value></data>
+  <data name="cards_overview_read" xml:space="preserve"><value>No se pudo leer la insignia</value></data>
+  <data name="cards_overview_unchanged" xml:space="preserve"><value>Contador sin cambios durante {0} min antes de cambiar de juego</value></data>
+  <data name="cards_overview_active" xml:space="preserve"><value>Activo · a la espera de un cromo</value></data>
+  <data name="cards_overview_waiting" xml:space="preserve"><value>A la espera del siguiente turno</value></data>
+  <data name="cards_overview_untried" xml:space="preserve"><value>Aún no se ha probado en esta sesión</value></data>
 </root>

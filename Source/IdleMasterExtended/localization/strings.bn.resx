@@ -340,4 +340,22 @@
   <data name="steam_remember_session" xml:space="preserve"><value>এই পিসিতে এই Steam সেশনটি মনে রাখবেন</value></data>
   <data name="privacy_unauthorized" xml:space="preserve"><value>Steam ব্যক্তিগত গেম তালিকা (HTTP 401) অ্যাক্সেস প্রত্যাখ্যান করেছে।</value></data>
   <data name="privacy_continued" xml:space="preserve"><value>এই সেশনের জন্য গোপনীয়তা চেক এড়িয়ে গেছে। ব্যক্তিগত গেম সারিতে থাকতে পারে.</value></data>
+  <data name="diagnostic_game_summaries" xml:space="preserve"><value>গেমের সারাংশ</value></data>
+  <data name="diagnostic_game_summary" xml:space="preserve"><value>{0} (AppID {1}) — কার্ড {2} → {3} | সহায়ক প্রক্রিয়া সক্রিয় {4:F1} মিনিট | সর্বশেষ নিশ্চিত পাঠ {5} | ব্যর্থ পাঠ {6}</value></data>
+  <data name="queue_uninstalled_filter" xml:space="preserve"><value>মালিকানাধীন ও ইনস্টল করা নেই</value></data>
+  <data name="queue_uninstalled_loading" xml:space="preserve"><value>Steam-এ মালিকানা ও ইনস্টল করা গেম যাচাই করা হচ্ছে…</value></data>
+  <data name="queue_uninstalled_error" xml:space="preserve"><value>যাচাই করা যায়নি। Steam ও লাইব্রেরির ড্রাইভগুলো দেখুন।</value></data>
+  <data name="queue_uninstalled_count" xml:space="preserve"><value>মিলে যাওয়া গেম: {0}</value></data>
+  <data name="cards_overview_title" xml:space="preserve"><value>অবশিষ্ট কার্ড</value></data>
+  <data name="cards_overview_reason" xml:space="preserve"><value>জানা অবস্থা</value></data>
+  <data name="cards_overview_empty" xml:space="preserve"><value>এখন পর্যন্ত পড়া ব্যাজগুলোতে কোনো কার্ড বাকি নেই।</value></data>
+  <data name="cards_overview_games" xml:space="preserve"><value>{0}টি গেমে কার্ড বাকি</value></data>
+  <data name="cards_overview_private" xml:space="preserve"><value>Steam-এ ব্যক্তিগত হিসেবে চিহ্নিত</value></data>
+  <data name="cards_overview_excluded" xml:space="preserve"><value>সারির সেটিংস অনুযায়ী বাদ</value></data>
+  <data name="cards_overview_helper" xml:space="preserve"><value>Steam সহায়ক প্রক্রিয়া ব্যর্থ</value></data>
+  <data name="cards_overview_read" xml:space="preserve"><value>ব্যাজ পড়তে ব্যর্থ</value></data>
+  <data name="cards_overview_unchanged" xml:space="preserve"><value>গেম বদলানোর আগে {0} মিনিট সংখ্যা অপরিবর্তিত ছিল</value></data>
+  <data name="cards_overview_active" xml:space="preserve"><value>সক্রিয় · কার্ডের অপেক্ষায়</value></data>
+  <data name="cards_overview_waiting" xml:space="preserve"><value>পরের পালার অপেক্ষায়</value></data>
+  <data name="cards_overview_untried" xml:space="preserve"><value>এই সেশনে এখনও চেষ্টা করা হয়নি</value></data>
 </root>

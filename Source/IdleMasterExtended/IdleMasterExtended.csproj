@@ -24,7 +24,7 @@
     <UpdateRequired>false</UpdateRequired>
     <MapFileExtensions>false</MapFileExtensions>
     <ApplicationRevision>0</ApplicationRevision>
-    <ApplicationVersion>1.11.0.%2a</ApplicationVersion>
+    <ApplicationVersion>1.12.0.%2a</ApplicationVersion>
     <UseApplicationTrust>false</UseApplicationTrust>
     <CreateDesktopShortcut>true</CreateDesktopShortcut>
     <PublishWizardCompleted>true</PublishWizardCompleted>
@@ -131,6 +131,8 @@
     <Compile Include="..\..\steam-idle Source\steam-idle\HelperExitCode.cs"><Link>HelperExitCode.cs</Link></Compile>
     <Compile Include="GameTestForm.cs" />
     <Compile Include="InstalledGames.cs" />
+    <Compile Include="QueueFilter.cs" />
+    <Compile Include="CardOverview.cs" />
     <Compile Include="InterfaceLanguage.cs" />
     <Compile Include="SteamBrowserSession.cs" />
     <Compile Include="DropProgress.cs" />

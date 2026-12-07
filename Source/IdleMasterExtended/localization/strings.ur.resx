@@ -340,4 +340,22 @@
   <data name="steam_remember_session" xml:space="preserve"><value>اس PC پر اس Steam سیشن کو یاد رکھیں</value></data>
   <data name="privacy_unauthorized" xml:space="preserve"><value>Steam نے نجی گیمز کی فہرست (HTTP 401) تک رسائی سے انکار کر دیا۔</value></data>
   <data name="privacy_continued" xml:space="preserve"><value>اس سیشن کے لیے رازداری کی جانچ کو چھوڑ دیا گیا۔ پرائیویٹ گیمز قطار میں ہو سکتے ہیں۔</value></data>
+  <data name="diagnostic_game_summaries" xml:space="preserve"><value>گیمز کا خلاصہ</value></data>
+  <data name="diagnostic_game_summary" xml:space="preserve"><value>{0} (AppID {1}) — کارڈز {2} → {3} | معاون {4:F1} منٹ فعال | آخری تصدیق شدہ نتیجہ {5} | ناکام کوششیں {6}</value></data>
+  <data name="queue_uninstalled_filter" xml:space="preserve"><value>ملکیتی اور غیر نصب شدہ گیمز</value></data>
+  <data name="queue_uninstalled_loading" xml:space="preserve"><value>Steam پر ملکیت اور نصب شدہ گیمز کی جانچ ہو رہی ہے…</value></data>
+  <data name="queue_uninstalled_error" xml:space="preserve"><value>تصدیق ممکن نہیں ہوئی۔ Steam اور لائبریری ڈرائیوز چیک کریں۔</value></data>
+  <data name="queue_uninstalled_count" xml:space="preserve"><value>مطابق گیمز: {0}</value></data>
+  <data name="cards_overview_title" xml:space="preserve"><value>باقی کارڈز</value></data>
+  <data name="cards_overview_reason" xml:space="preserve"><value>معلوم حالت</value></data>
+  <data name="cards_overview_empty" xml:space="preserve"><value>اب تک پڑھے گئے بیجز میں کوئی کارڈ باقی نہیں ہے۔</value></data>
+  <data name="cards_overview_games" xml:space="preserve"><value>{0} گیمز میں کارڈز باقی ہیں</value></data>
+  <data name="cards_overview_private" xml:space="preserve"><value>Steam پر نجی نشان زد</value></data>
+  <data name="cards_overview_excluded" xml:space="preserve"><value>قطار کی ترتیبات کے باعث خارج</value></data>
+  <data name="cards_overview_helper" xml:space="preserve"><value>Steam کا معاون عمل ناکام</value></data>
+  <data name="cards_overview_read" xml:space="preserve"><value>بیج پڑھنے میں ناکامی</value></data>
+  <data name="cards_overview_unchanged" xml:space="preserve"><value>گیم بدلنے سے پہلے {0} منٹ تک تعداد نہیں بدلی</value></data>
+  <data name="cards_overview_active" xml:space="preserve"><value>فعال · کارڈ کا انتظار</value></data>
+  <data name="cards_overview_waiting" xml:space="preserve"><value>اگلی باری کا انتظار</value></data>
+  <data name="cards_overview_untried" xml:space="preserve"><value>اس سیشن میں ابھی آزمایا نہیں گیا</value></data>
 </root>

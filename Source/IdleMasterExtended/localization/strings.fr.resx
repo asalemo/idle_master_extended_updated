@@ -423,4 +423,22 @@ celles-ci peuvent être utilisées par un pirate pour se connecter à votre comp
   <data name="privacy_unauthorized" xml:space="preserve"><value>Steam a refusé l’accès à la liste des jeux privés (HTTP 401).</value></data>
   <data name="privacy_continue" xml:space="preserve"><value>Continuer sans vérifier la confidentialité (cette session)</value></data>
   <data name="privacy_continued" xml:space="preserve"><value>Vérification ignorée pour cette session. La file peut inclure des jeux privés.</value></data>
+  <data name="diagnostic_game_summaries" xml:space="preserve"><value>Bilans par jeu</value></data>
+  <data name="diagnostic_game_summary" xml:space="preserve"><value>{0} (AppID {1}) — cartes {2} → {3} | assistant actif {4:F1} min | dernière lecture confirmée {5} | échecs de lecture {6}</value></data>
+  <data name="queue_uninstalled_filter" xml:space="preserve"><value>Jeux possédés et non installés</value></data>
+  <data name="queue_uninstalled_loading" xml:space="preserve"><value>Vérification des jeux possédés et installés…</value></data>
+  <data name="queue_uninstalled_error" xml:space="preserve"><value>Vérification impossible. Vérifie ta session Steam et tes disques de bibliothèque.</value></data>
+  <data name="queue_uninstalled_count" xml:space="preserve"><value>Jeux correspondants : {0}</value></data>
+  <data name="cards_overview_title" xml:space="preserve"><value>Cartes restantes</value></data>
+  <data name="cards_overview_reason" xml:space="preserve"><value>État connu</value></data>
+  <data name="cards_overview_empty" xml:space="preserve"><value>Aucune carte restante dans les badges lus pour l’instant.</value></data>
+  <data name="cards_overview_games" xml:space="preserve"><value>{0} jeux avec des cartes restantes</value></data>
+  <data name="cards_overview_private" xml:space="preserve"><value>Jeu marqué privé dans Steam</value></data>
+  <data name="cards_overview_excluded" xml:space="preserve"><value>Exclu par les réglages de la file</value></data>
+  <data name="cards_overview_helper" xml:space="preserve"><value>Échec du processus Steam</value></data>
+  <data name="cards_overview_read" xml:space="preserve"><value>Échec de lecture du badge</value></data>
+  <data name="cards_overview_unchanged" xml:space="preserve"><value>Compteur inchangé pendant {0} min avant la rotation</value></data>
+  <data name="cards_overview_active" xml:space="preserve"><value>Actif · en attente d’une carte</value></data>
+  <data name="cards_overview_waiting" xml:space="preserve"><value>En attente d’un nouveau tour</value></data>
+  <data name="cards_overview_untried" xml:space="preserve"><value>Pas encore essayé cette session</value></data>
 </root>

@@ -37,7 +37,7 @@ namespace IdleMasterExtended
 
         internal bool SteamReady { get; private set; }
 
-        internal void Idle(ISynchronizeInvoke owner, Action<int?, string> reportExit)
+        internal void Idle(ISynchronizeInvoke owner, Action<int?, string> reportExit, Action ready = null)
         {
             if (InIdle) return;
 
@@ -59,6 +59,7 @@ namespace IdleMasterExtended
                     {
                         if (idleProcess != process) return;
                         SteamReady = true;
+                        ready?.Invoke();
                         Program.Trace($"AppID {AppId}: Steam helper ready");
                     });
             };

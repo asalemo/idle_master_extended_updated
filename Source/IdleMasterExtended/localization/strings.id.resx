@@ -340,4 +340,22 @@ akun Steam Anda.</value></data>
   <data name="steam_remember_session" xml:space="preserve"><value>Ingat sesi Steam di PC ini</value></data>
   <data name="privacy_unauthorized" xml:space="preserve"><value>Steam menolak akses ke daftar permainan pribadi (HTTP 401).</value></data>
   <data name="privacy_continued" xml:space="preserve"><value>Pemeriksaan privasi dilewati untuk sesi ini. Permainan pribadi mungkin ada dalam antrian.</value></data>
+  <data name="diagnostic_game_summaries" xml:space="preserve"><value>Ringkasan tiap gim</value></data>
+  <data name="diagnostic_game_summary" xml:space="preserve"><value>{0} (AppID {1}) — kartu {2} → {3} | proses bantu aktif {4:F1} mnt | pembacaan terakhir terkonfirmasi {5} | pembacaan gagal {6}</value></data>
+  <data name="queue_uninstalled_filter" xml:space="preserve"><value>Dimiliki dan belum terpasang</value></data>
+  <data name="queue_uninstalled_loading" xml:space="preserve"><value>Memeriksa kepemilikan dan gim yang terpasang…</value></data>
+  <data name="queue_uninstalled_error" xml:space="preserve"><value>Verifikasi gagal. Periksa Steam dan drive pustaka.</value></data>
+  <data name="queue_uninstalled_count" xml:space="preserve"><value>Gim yang cocok: {0}</value></data>
+  <data name="cards_overview_title" xml:space="preserve"><value>Kartu tersisa</value></data>
+  <data name="cards_overview_reason" xml:space="preserve"><value>Status yang diketahui</value></data>
+  <data name="cards_overview_empty" xml:space="preserve"><value>Tidak ada kartu tersisa pada lencana yang telah diperiksa.</value></data>
+  <data name="cards_overview_games" xml:space="preserve"><value>{0} gim masih memiliki kartu</value></data>
+  <data name="cards_overview_private" xml:space="preserve"><value>Ditandai privat di Steam</value></data>
+  <data name="cards_overview_excluded" xml:space="preserve"><value>Dikecualikan oleh pengaturan antrean</value></data>
+  <data name="cards_overview_helper" xml:space="preserve"><value>Proses bantu Steam gagal</value></data>
+  <data name="cards_overview_read" xml:space="preserve"><value>Lencana gagal dibaca</value></data>
+  <data name="cards_overview_unchanged" xml:space="preserve"><value>Jumlah tidak berubah selama {0} menit sebelum rotasi</value></data>
+  <data name="cards_overview_active" xml:space="preserve"><value>Aktif · menunggu kartu</value></data>
+  <data name="cards_overview_waiting" xml:space="preserve"><value>Menunggu giliran berikutnya</value></data>
+  <data name="cards_overview_untried" xml:space="preserve"><value>Belum dicoba dalam sesi ini</value></data>
 </root>

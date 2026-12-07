@@ -340,4 +340,22 @@
   <data name="steam_remember_session" xml:space="preserve"><value>इस पीसी पर इस Steam सत्र को याद रखें</value></data>
   <data name="privacy_unauthorized" xml:space="preserve"><value>Steam ने निजी गेम सूची (HTTP 401) तक पहुंच से इनकार कर दिया।</value></data>
   <data name="privacy_continued" xml:space="preserve"><value>इस सत्र के लिए गोपनीयता जांच छोड़ दी गई। निजी गेम कतार में हो सकते हैं.</value></data>
+  <data name="diagnostic_game_summaries" xml:space="preserve"><value>हर गेम का सारांश</value></data>
+  <data name="diagnostic_game_summary" xml:space="preserve"><value>{0} (AppID {1}) — कार्ड {2} → {3} | सहायक {4:F1} मिनट सक्रिय | अंतिम पुष्टि {5} | असफल रीडिंग {6}</value></data>
+  <data name="queue_uninstalled_filter" xml:space="preserve"><value>स्वामित्व वाले और इंस्टॉल न किए गए गेम</value></data>
+  <data name="queue_uninstalled_loading" xml:space="preserve"><value>Steam स्वामित्व और इंस्टॉल किए गए गेम की जाँच हो रही है…</value></data>
+  <data name="queue_uninstalled_error" xml:space="preserve"><value>जाँच पूरी नहीं हुई। Steam और लाइब्रेरी ड्राइव देखें।</value></data>
+  <data name="queue_uninstalled_count" xml:space="preserve"><value>मिलने वाले गेम: {0}</value></data>
+  <data name="cards_overview_title" xml:space="preserve"><value>बचे हुए कार्ड</value></data>
+  <data name="cards_overview_reason" xml:space="preserve"><value>ज्ञात स्थिति</value></data>
+  <data name="cards_overview_empty" xml:space="preserve"><value>अब तक पढ़े गए बैज में कोई कार्ड बाकी नहीं है।</value></data>
+  <data name="cards_overview_games" xml:space="preserve"><value>{0} गेम में कार्ड बाकी हैं</value></data>
+  <data name="cards_overview_private" xml:space="preserve"><value>Steam पर निजी चिह्नित</value></data>
+  <data name="cards_overview_excluded" xml:space="preserve"><value>कतार की सेटिंग से बाहर</value></data>
+  <data name="cards_overview_helper" xml:space="preserve"><value>Steam सहायक प्रक्रिया विफल</value></data>
+  <data name="cards_overview_read" xml:space="preserve"><value>बैज पढ़ना विफल</value></data>
+  <data name="cards_overview_unchanged" xml:space="preserve"><value>अगले गेम पर जाने से पहले {0} मिनट तक गिनती नहीं बदली</value></data>
+  <data name="cards_overview_active" xml:space="preserve"><value>सक्रिय · कार्ड की प्रतीक्षा</value></data>
+  <data name="cards_overview_waiting" xml:space="preserve"><value>अगली बार की प्रतीक्षा</value></data>
+  <data name="cards_overview_untried" xml:space="preserve"><value>इस सत्र में अभी नहीं आज़माया गया</value></data>
 </root>

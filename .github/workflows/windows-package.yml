@@ -1,0 +1,37 @@
+name: Windows package validation
+
+on:
+  push:
+    branches: [develop]
+    tags: ['v*']
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v2
+      - name: Build the Steam helper and desktop application
+        shell: powershell
+        run: |
+          msbuild 'steam-idle Source/steam-idle.sln' /restore /p:Configuration=Release '/p:Platform=Any CPU' /p:PlatformTarget=x64 /v:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          msbuild 'Source/IdleMasterExtended.sln' /restore /p:Configuration=Release '/p:Platform=Any CPU' /p:PlatformTarget=x64 /v:minimal
+          exit $LASTEXITCODE
+      - name: Run offline tests
+        shell: powershell
+        run: ./tests/Check-OfflineQueue.ps1 -BuildDirectory Source/IdleMasterExtended/bin/Release
+      - name: Verify translations and create ZIP
+        shell: powershell
+        run: ./tests/Check-WindowsPackage.ps1 -BuildDirectory Source/IdleMasterExtended/bin/Release -OutputZip artifacts/IdleMasterExtended-win-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IdleMasterExtended-win-x64
+          path: artifacts/IdleMasterExtended-win-x64.zip
+          if-no-files-found: error

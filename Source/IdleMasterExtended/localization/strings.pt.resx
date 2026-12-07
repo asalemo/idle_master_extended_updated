@@ -418,4 +418,22 @@ para aceder à sua conta do Steam.</value>
   <data name="privacy_unauthorized" xml:space="preserve"><value>Steam recusou o acesso à lista de jogos privados (HTTP 401).</value></data>
   <data name="privacy_continue" xml:space="preserve"><value>Continuar sem a verificação de privacidade (apenas nesta sessão)</value></data>
   <data name="privacy_continued" xml:space="preserve"><value>A verificação de privacidade foi ignorada nesta sessão. Os jogos privados podem estar na fila.</value></data>
+  <data name="diagnostic_game_summaries" xml:space="preserve"><value>Resumos por jogo</value></data>
+  <data name="diagnostic_game_summary" xml:space="preserve"><value>{0} (AppID {1}) — cartas {2} → {3} | processo auxiliar ativo {4:F1} min | última leitura confirmada {5} | falhas de leitura {6}</value></data>
+  <data name="queue_uninstalled_filter" xml:space="preserve"><value>Na biblioteca e não instalados</value></data>
+  <data name="queue_uninstalled_loading" xml:space="preserve"><value>A verificar os jogos na biblioteca e os jogos instalados…</value></data>
+  <data name="queue_uninstalled_error" xml:space="preserve"><value>Não foi possível verificar. Verifica o Steam e as unidades da biblioteca.</value></data>
+  <data name="queue_uninstalled_count" xml:space="preserve"><value>Jogos correspondentes: {0}</value></data>
+  <data name="cards_overview_title" xml:space="preserve"><value>Cartas restantes</value></data>
+  <data name="cards_overview_reason" xml:space="preserve"><value>Estado conhecido</value></data>
+  <data name="cards_overview_empty" xml:space="preserve"><value>Sem cartas restantes nas insígnias consultadas até agora.</value></data>
+  <data name="cards_overview_games" xml:space="preserve"><value>{0} jogos com cartas restantes</value></data>
+  <data name="cards_overview_private" xml:space="preserve"><value>Marcado como privado no Steam</value></data>
+  <data name="cards_overview_excluded" xml:space="preserve"><value>Excluído pelas definições da fila</value></data>
+  <data name="cards_overview_helper" xml:space="preserve"><value>O processo auxiliar do Steam falhou</value></data>
+  <data name="cards_overview_read" xml:space="preserve"><value>Falha ao ler a insígnia</value></data>
+  <data name="cards_overview_unchanged" xml:space="preserve"><value>Contador estável durante {0} min antes da rotação</value></data>
+  <data name="cards_overview_active" xml:space="preserve"><value>Ativo · à espera de uma carta</value></data>
+  <data name="cards_overview_waiting" xml:space="preserve"><value>À espera da próxima vez</value></data>
+  <data name="cards_overview_untried" xml:space="preserve"><value>Ainda não foi tentado nesta sessão</value></data>
 </root>

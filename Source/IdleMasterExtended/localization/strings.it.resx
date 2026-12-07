@@ -416,4 +416,22 @@ Non condividere questa informazione con nessuno, in quanto potrebbe essere utili
   <data name="privacy_unauthorized" xml:space="preserve"><value>Steam ha rifiutato l'accesso all'elenco dei giochi privati (HTTP 401).</value></data>
   <data name="privacy_continue" xml:space="preserve"><value>Continua senza il controllo della privacy (solo questa sessione)</value></data>
   <data name="privacy_continued" xml:space="preserve"><value>Il controllo della privacy è stato saltato per questa sessione. Le partite private potrebbero essere in coda.</value></data>
+  <data name="diagnostic_game_summaries" xml:space="preserve"><value>Riepiloghi per gioco</value></data>
+  <data name="diagnostic_game_summary" xml:space="preserve"><value>{0} (AppID {1}) — carte {2} → {3} | processo ausiliario attivo {4:F1} min | ultima lettura confermata {5} | letture non riuscite {6}</value></data>
+  <data name="queue_uninstalled_filter" xml:space="preserve"><value>Posseduti e non installati</value></data>
+  <data name="queue_uninstalled_loading" xml:space="preserve"><value>Verifica della proprietà e dei giochi installati…</value></data>
+  <data name="queue_uninstalled_error" xml:space="preserve"><value>Verifica non riuscita. Controlla Steam e le unità della libreria.</value></data>
+  <data name="queue_uninstalled_count" xml:space="preserve"><value>Giochi corrispondenti: {0}</value></data>
+  <data name="cards_overview_title" xml:space="preserve"><value>Carte rimanenti</value></data>
+  <data name="cards_overview_reason" xml:space="preserve"><value>Stato noto</value></data>
+  <data name="cards_overview_empty" xml:space="preserve"><value>Nessuna carta rimanente nei distintivi letti finora.</value></data>
+  <data name="cards_overview_games" xml:space="preserve"><value>{0} giochi con carte rimanenti</value></data>
+  <data name="cards_overview_private" xml:space="preserve"><value>Contrassegnato come privato su Steam</value></data>
+  <data name="cards_overview_excluded" xml:space="preserve"><value>Escluso dalle impostazioni della coda</value></data>
+  <data name="cards_overview_helper" xml:space="preserve"><value>Processo ausiliario Steam non riuscito</value></data>
+  <data name="cards_overview_read" xml:space="preserve"><value>Lettura del distintivo non riuscita</value></data>
+  <data name="cards_overview_unchanged" xml:space="preserve"><value>Contatore invariato per {0} min prima della rotazione</value></data>
+  <data name="cards_overview_active" xml:space="preserve"><value>Attivo · in attesa di una carta</value></data>
+  <data name="cards_overview_waiting" xml:space="preserve"><value>In attesa del prossimo turno</value></data>
+  <data name="cards_overview_untried" xml:space="preserve"><value>Non ancora provato in questa sessione</value></data>
 </root>
