@@ -1,8 +1,8 @@
 # Idle Master Extended Updated
 
-**Idle Master Rust 2.0.0-beta.1** · [Guide français pour Windows, macOS et Linux](rust/GUIDE.md#français) · [Téléchargement de la bêta](rust/README.md#try-the-beta)
+**Idle Master Rust 2.0.0-beta.2** · [Guide français pour Windows, macOS et Linux](rust/GUIDE.md#français) · [Téléchargement de la bêta](rust/README.md#try-the-beta)
 
-Choisis **Essayer sans compte** pour découvrir les pochettes, les compteurs et la rotation en simulation. La version Windows publiée ci-dessous reste en C#.
+La bêta inclut dix langues et des paquets MSI pour Windows x64, DMG pour Mac Apple Silicon et DEB pour Ubuntu 24.04 x64. Choisis **Essayer sans compte** pour découvrir les pochettes, les compteurs et la rotation en simulation. La version Windows publiée ci-dessous reste en C#.
 
 Idle Master Extended lit le nombre de cartes restantes sur tes badges Steam et lance un processus auxiliaire pour les jeux admissibles. Steam décide quand les cartes sont attribuées.
 

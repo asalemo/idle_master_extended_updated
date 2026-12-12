@@ -1,8 +1,8 @@
 # Idle Master Extended Updated
 
-**Idle Master Rust 2.0.0-beta.1** · [Windows, macOS and Linux builds](rust/README.md#try-the-beta) · [Offline walkthrough](rust/GUIDE.md#english) · [Guide en français](rust/GUIDE.md#français)
+**Idle Master Rust 2.0.0-beta.2** · [Windows, macOS and Linux builds](rust/README.md#try-the-beta) · [Offline walkthrough](rust/GUIDE.md#english) · [Guide en français](rust/GUIDE.md#français)
 
-The Rust library lets you inspect game covers, check remaining drops and see what interrupted a pass. Choose **Try without an account** to explore the simulation. The published Windows release below still uses C#.
+The beta includes ten languages and MSI, DMG and DEB packages for Windows x64, Apple Silicon and Ubuntu 24.04 x64. The Rust library lets you inspect game covers, check remaining drops and see what interrupted a pass. Choose **Try without an account** to explore the simulation. The published Windows release below still uses C#.
 
 Idle Master Extended reads the trading card drops remaining on your Steam badges and runs a helper for eligible games. Steam decides when cards drop.
 

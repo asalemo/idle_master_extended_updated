@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Idle Master Rust
+Comment=View Steam trading card progress and manage your queue
+Comment[fr]=Suivre les cartes Steam et gérer la file de jeux
+Exec=/usr/lib/idle-master-rust/idle-master-desktop
+Icon=idle-master-rust
+Terminal=false
+Categories=Game;
+StartupNotify=true

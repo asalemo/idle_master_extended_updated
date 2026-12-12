@@ -1,4 +1,4 @@
-# Idle Master Rust 2.0.0-beta.1
+# Idle Master Rust 2.0.0-beta.2
 
 [Français](#français) · [English](#english)
 
@@ -6,13 +6,29 @@
 
 ### Installation
 
-Extrayez l’archive complète dans un nouveau dossier. Si le téléchargement de GitHub Actions contient une seconde archive, extrayez-la aussi. Le fichier `.sha256` permet de vérifier que la copie est intacte. Cette bêta n’a pas de signature d’éditeur vérifiée. Suivez les règles de sécurité de votre système.
+Extrayez le téléchargement GitHub Actions et choisissez une des deux méthodes ci-dessous. Le fichier `.sha256` permet de vérifier que la copie est intacte. Cette bêta n’a pas de signature d’éditeur vérifiée. Suivez les règles de sécurité de votre système.
+
+**Installation classique**
+
+- Sous Windows x64, le MSI installe l’application dans votre profil et ajoute **Idle Master Rust** au menu Démarrer. Vos raccourcis du bureau restent en place. WebView2 doit être présent.
+- Sur Mac Apple Silicon, ouvrez le DMG et glissez **Idle Master.app** dans **Applications**. Cette bêta n’a pas été notariée par Apple. Respectez les alertes du système.
+- Sous Ubuntu 24.04 x64, ouvrez le DEB dans le gestionnaire de logiciels. Cherchez **Idle Master Rust** dans le menu des applications.
+
+**Version portable**
+
+Extrayez le ZIP ou le fichier tar.gz dans un nouveau dossier.
 
 - **Windows x64** — ouvrez `idle-master-desktop.exe` avec WebView2 installé. Gardez le moteur et `steam_api64.dll` à côté.
 - **macOS Apple Silicon** — ouvrez `Idle Master.app`. La signature locale ne remplace pas la notarisation Apple. Si la politique du système bloque l’application, utilisez une compilation locale de confiance.
 - **Linux x64** — extrayez avec `tar -xzf` pour conserver les droits d’exécution. Dans une session graphique avec WebKitGTK 4.1, lancez `./idle-master-desktop` depuis le dossier extrait. Laissez le moteur et `libsteam_api.so` dans ce dossier.
 
 En cas d’installation incomplète, extrayez à nouveau tous les fichiers ensemble et choisissez **Vérifier les fichiers**. Le contrôle vérifie la présence et la taille non nulle du moteur et de la bibliothèque Steamworks.
+
+### Langue, affichage et mises à jour
+
+La roue dentée donne accès à dix langues. Le choix s’applique immédiatement. Au-delà de 100 jeux, les flèches permettent de changer de page. La recherche, la sélection des résultats et les totaux portent sur toute la liste. Un clic sur le jeu actif dans la barre du bas affiche sa page.
+
+Dans **Réglages → Mises à jour**, choisissez **Vérifier maintenant** hors simulation. La vérification automatique est désactivée par défaut. Si vous l’activez, elle interroge GitHub une fois par ouverture, après la première lecture réussie des badges, sans transmettre vos données Steam. Seules les versions Rust stables pour votre système sont proposées. Cette bêta utilise un téléchargement manuel. Les nouvelles bêtas restent accessibles dans GitHub Actions.
 
 ### Première visite sans compte
 
@@ -38,19 +54,35 @@ En cas d’installation incomplète, extrayez à nouveau tous les fichiers ensem
 
 En mode réel, le coffre contient le numéro de compte, la date et les AppID restants. La reprise est possible pendant 24 h après la dernière transition. L’expiration interdit la reprise sans effacement immédiat. Un nouveau passage remplace la sauvegarde. Terminer la file, désactiver la reprise ou choisir **Effacer la file sauvegardée** la supprime. La simulation utilise un fichier séparé avec des numéros fictifs. La reprise est indisponible en session temporaire et avec la source C#.
 
-Si un autre jeu est détecté, la pause automatique peut suspendre le passage. **Diagnostics → Vérifier les compteurs** permet de contrôler les badges non résolus hors simulation. Si la confidentialité ne peut pas être vérifiée ou si la session a expiré, le passage s’arrête. Vérifiez la connexion, puis relisez les badges. L’application ne reprend jamais seule après un plantage.
+Si un autre jeu est détecté, la pause automatique peut suspendre le passage. La durée de la pause ne compte pas pour la rotation. À la reprise, le délai continue si le compteur est inchangé. Un changement du compteur relance le délai complet. **Diagnostics → Vérifier les compteurs** permet de contrôler les badges non résolus hors simulation. Si la confidentialité ne peut pas être vérifiée ou si la session a expiré, le passage s’arrête. Vérifiez la connexion, puis relisez les badges. L’application ne reprend jamais seule après un plantage.
 
 ## English
 
 ### Installation
 
-Extract the complete archive to a fresh folder. A GitHub Actions download may have a second archive inside it. Extract that too. The accompanying `.sha256` file checks copy integrity. This beta has no verified publisher signature. Follow your system’s security policy.
+Extract the GitHub Actions download and choose one of the two methods below. The accompanying `.sha256` file checks copy integrity. This beta has no verified publisher signature. Follow your system’s security policy.
+
+**Install the application**
+
+- On Windows x64 the MSI installs for the current user and adds **Idle Master Rust** to the Start menu. Desktop shortcuts stay untouched. WebView2 must be available.
+- On Apple Silicon open the DMG and drag **Idle Master.app** into **Applications**. This beta lacks Apple notarization. Follow system warnings.
+- On Ubuntu 24.04 x64 open the DEB with your package manager and find **Idle Master Rust** in the application menu.
+
+**Use the portable build**
+
+Extract the inner ZIP or tar.gz into a fresh folder.
 
 - **Windows x64** — launch `idle-master-desktop.exe` with WebView2 installed. Keep the engine and `steam_api64.dll` beside it.
 - **macOS Apple Silicon** — open `Idle Master.app`. The app has an ad hoc signature and lacks Apple notarization. If your system policy blocks it, use a trusted local build.
 - **Linux x64** — extract with `tar -xzf` to preserve executable permissions. Run `./idle-master-desktop` in a graphical session with WebKitGTK 4.1. Keep the engine and `libsteam_api.so` in the same folder.
 
 If the installation is incomplete, extract everything together and choose **Check files**. This checks that the engine and Steamworks library are present and nonempty.
+
+### Language, browsing and updates
+
+Choose any of ten languages using the gear icon. The interface switches immediately. Above 100 games, the arrows change the page. Search, select matches and totals still cover the whole list. Click the current game in the bottom bar to return to its page.
+
+Use **Settings → Updates → Check now** outside simulation. Automatic checks are off by default. When enabled the app contacts GitHub once per launch after the first successful badge scan, without sending Steam data. The check looks for stable Rust builds for your platform. This beta uses manual downloads. New beta builds remain available through GitHub Actions.
 
 ### First visit without an account
 
@@ -76,4 +108,4 @@ If the installation is incomplete, extract everything together and choose **Chec
 
 For live use, the vault protects the account number, timestamp and remaining AppIDs. A snapshot is valid for 24 hours after the last game boundary. Expiration prevents reuse without immediate erasure. A new run replaces it. Completion, disabling recovery or **Delete saved queue** clears it. Simulation uses a separate file with synthetic IDs. Temporary sessions and C# imports cannot opt in.
 
-Detection of another game can pause a pass. **Diagnostics → Check counters** checks unresolved badges outside simulation. Failed privacy checks and expired sessions stop a pass. Check your connection and read the badges again. There is no unattended restart after a crash.
+Detection of another game can pause a pass. The rotation timer excludes paused time. It continues when the badge count is unchanged on resume and resets when the count has changed. **Diagnostics → Check counters** checks unresolved badges outside simulation. Failed privacy checks and expired sessions stop a pass. Check your connection and read the badges again. There is no unattended restart after a crash.

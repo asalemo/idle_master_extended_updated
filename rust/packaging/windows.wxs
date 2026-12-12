@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Idle Master Rust" Manufacturer="Idle Master Extended Updated"
+           Version="$(var.PackageVersion)" Language="1033" Scope="perUser"
+           UpgradeCode="4142EB15-C2E5-4A56-9409-206DE8B4F1A2">
+    <SummaryInformation Description="Idle Master Rust $(var.DisplayVersion)" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Idle Master Rust is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="IdleMaster.ico" SourceFile="desktop\src-tauri\icons\icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="IdleMaster.ico" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLDIR" Name="IdleMasterRustApp">
+        <Component Id="Item0" Guid="{97BD4D30-143A-45D6-A36C-63889883DF00}">
+          <File Id="File0" Source="$(var.Source)\idle-master-desktop.exe" />
+          <RegistryValue Root="HKCU" Key="Software\IdleMasterRust\Installer" Name="Item0" Value="$(var.DisplayVersion)" Type="string" KeyPath="yes" />
+          <RemoveFolder Id="RemoveApplicationFolder" On="uninstall" />
+        </Component>
+        <Component Id="Item1" Guid="{97BD4D30-143A-45D6-A36C-63889883DF01}">
+          <File Id="File1" Source="$(var.Source)\idle-master-cli.exe" />
+          <RegistryValue Root="HKCU" Key="Software\IdleMasterRust\Installer" Name="Item1" Value="$(var.DisplayVersion)" Type="string" KeyPath="yes" />
+        </Component>
+        <Component Id="Item2" Guid="{97BD4D30-143A-45D6-A36C-63889883DF02}">
+          <File Id="File2" Source="$(var.Source)\steam_api64.dll" />
+          <RegistryValue Root="HKCU" Key="Software\IdleMasterRust\Installer" Name="Item2" Value="$(var.DisplayVersion)" Type="string" KeyPath="yes" />
+        </Component>
+        <Component Id="Item3" Guid="{97BD4D30-143A-45D6-A36C-63889883DF03}">
+          <File Id="File3" Source="$(var.Source)\LICENSE" />
+          <RegistryValue Root="HKCU" Key="Software\IdleMasterRust\Installer" Name="Item3" Value="$(var.DisplayVersion)" Type="string" KeyPath="yes" />
+        </Component>
+        <Component Id="Item4" Guid="{97BD4D30-143A-45D6-A36C-63889883DF04}">
+          <File Id="File4" Source="$(var.Source)\GUIDE.md" />
+          <RegistryValue Root="HKCU" Key="Software\IdleMasterRust\Installer" Name="Item4" Value="$(var.DisplayVersion)" Type="string" KeyPath="yes" />
+        </Component>
+        <Component Id="Item5" Guid="{97BD4D30-143A-45D6-A36C-63889883DF05}">
+          <File Id="File5" Source="$(var.Source)\README.md" />
+          <RegistryValue Root="HKCU" Key="Software\IdleMasterRust\Installer" Name="Item5" Value="$(var.DisplayVersion)" Type="string" KeyPath="yes" />
+        </Component>
+        <Component Id="Item6" Guid="{97BD4D30-143A-45D6-A36C-63889883DF06}">
+          <File Id="File6" Source="$(var.Source)\BENCHMARK.md" />
+          <RegistryValue Root="HKCU" Key="Software\IdleMasterRust\Installer" Name="Item6" Value="$(var.DisplayVersion)" Type="string" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="Shortcut" Guid="{B36DEEBC-C617-4E96-AEFF-3AD492E25FD7}">
+        <Shortcut Id="LaunchIdleMaster" Name="Idle Master Rust" Target="[INSTALLDIR]idle-master-desktop.exe"
+                  WorkingDirectory="INSTALLDIR" Icon="IdleMaster.ico" />
+        <RegistryValue Root="HKCU" Key="Software\IdleMasterRust\Installer" Name="Menu" Value="$(var.DisplayVersion)" Type="string" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <Feature Id="Application" Title="Idle Master Rust">
+      <ComponentRef Id="Item0" />
+      <ComponentRef Id="Item1" />
+      <ComponentRef Id="Item2" />
+      <ComponentRef Id="Item3" />
+      <ComponentRef Id="Item4" />
+      <ComponentRef Id="Item5" />
+      <ComponentRef Id="Item6" />
+      <ComponentRef Id="Shortcut" />
+    </Feature>
+  </Package>
+</Wix>
