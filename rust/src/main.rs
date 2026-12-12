@@ -1,6 +1,7 @@
 mod activity;
 mod auth;
 mod guard;
+mod recovery;
 use auth::Source;
 mod badges;
 mod game;
@@ -100,13 +101,13 @@ fn run() -> Result<()> {
         return badges::benchmark();
     }
     if args == ["simulate"] {
-        return queue::simulate(true, 3, false);
+        return queue::simulate(true, 3, false, recovery::Mode::Off);
     }
     if args == ["__queue-worker"] {
         return worker::serve();
     }
     if args.first().is_some_and(|s| s == "__desktop") {
-        let [_, action, delay, source] = args.as_slice() else {
+        let [_, action, delay, source, flags @ ..] = args.as_slice() else {
             return Err(USAGE);
         };
         let minutes = delay
@@ -114,6 +115,14 @@ fn run() -> Result<()> {
             .ok()
             .filter(|n| (1..=1440).contains(n))
             .ok_or(USAGE)?;
+        let mode = recovery::parse(flags, source, action)?;
+        if action == "discard" {
+            if source == "demo" {
+                return recovery::Store::Demo.clear();
+            }
+            let _guard = guard::exclusive()?;
+            return recovery::Store::Saved(0).clear();
+        }
         if !matches!(action.as_str(), "preview" | "run" | "diagnose") {
             return Err(USAGE);
         }
@@ -122,7 +131,11 @@ fn run() -> Result<()> {
         }
         if source == "demo" {
             queue::connect();
-            return queue::simulate(action == "run", minutes, true);
+            let result = queue::simulate(action == "run", minutes, true, mode);
+            if let Err(message) = result {
+                queue::report_error(message)
+            }
+            return result;
         }
         let input = match source.as_str() {
             "rust" => auth::obtain(Source::Saved),
@@ -139,6 +152,7 @@ fn run() -> Result<()> {
                 action == "run",
                 minutes,
                 action == "diagnose",
+                mode,
             )
         });
         if let Err(message) = result {
@@ -165,7 +179,9 @@ fn run() -> Result<()> {
         } => badges::fetch(check, source, remember, summary)?,
         Command::Queue(source, live, minutes) => queue::start(source, live, minutes, false)?,
         Command::Forget => {
+            let _guard = guard::exclusive()?;
             auth::forget()?;
+            recovery::Store::Saved(0).clear()?;
             println!("Rust session cleared.");
         }
         Command::Test(id, duration) => {

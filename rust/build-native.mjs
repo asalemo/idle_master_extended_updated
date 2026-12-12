@@ -27,7 +27,7 @@ const cli=compile(root,'idle-master-cli')
 const native=cli.find(m=>m.reason==='build-script-executed' && m.package_id.includes('steamworks-sys'))
 copyFileSync(join(native.out_dir,library),join(output,library))
 run(join(output,'idle-master-cli'+suffix),['--help'],output)
-run(process.execPath,['test-engine.mjs',join(output,'idle-master-cli'+suffix)])
+for (const script of ['test-engine.mjs','test-recovery.mjs'])run(process.execPath,[script,join(output,'idle-master-cli'+suffix)])
 for(const args of [...(process.argv.includes('--installed')?[]:[['ci','--no-fund','--no-audit']]),['run','check'],['run','build']]){
   if(process.platform==='win32')run('cmd.exe',['/d','/c','npm',...args],desktop)
   else run('npm',args,desktop)

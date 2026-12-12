@@ -72,10 +72,24 @@ fn validate(
     Err("Vérifiez la session sélectionnée et la saisie.")
 }
 
+fn recovery_flag(
+    source: &str,
+    action: &str,
+    choice: Option<&str>,
+) -> Result<Option<&'static str>, &'static str> {
+    match (source, action, choice) {
+        ("rust" | "demo", "preview" | "run" | "discard", Some("save")) => Ok(Some("--recovery")),
+        ("rust" | "demo", "run", Some("resume")) => Ok(Some("--resume")),
+        (_, "preview" | "run" | "diagnose", None) => Ok(None),
+        _ => Err("Paramètres de reprise invalides."),
+    }
+}
+
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 async fn execute(
     selection: (Vec<u32>, bool),
+    recovery: Option<String>,
     action: String,
     session: String,
     token: String,
@@ -86,7 +100,11 @@ async fn execute(
 ) -> Result<(), String> {
     qr::main_only(&window)?;
     let (session, token) = if session == "qr" {
-        if action != "preview" || !token.is_empty() || !(1..=1440).contains(&minutes) {
+        if recovery.is_some()
+            || action != "preview"
+            || !token.is_empty()
+            || !(1..=1440).contains(&minutes)
+        {
             return Err("Requête QR invalide.".into());
         }
         (
@@ -98,10 +116,10 @@ async fn execute(
     };
     let state = window.state::<Control>();
     let source = validate(&session, &action, remember, &token)?;
+    let flag = recovery_flag(source, &action, recovery.as_deref())?;
     let fresh = session == "new";
     let memory = session == "memory";
-    if !matches!(action.as_str(), "preview" | "run" | "diagnose") || !(1..=1440).contains(&minutes)
-    {
+    if !(1..=1440).contains(&minutes) {
         return Err("Paramètres invalides.".into());
     }
     if action == "run"
@@ -137,6 +155,7 @@ async fn execute(
         }
         let mut child = cmd
             .args(["__desktop", &action, &minutes.to_string(), source])
+            .args(flag)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -232,4 +251,20 @@ fn explicit_session_sources() {
         cfg!(windows)
     );
     assert_eq!(validate("memory", "run", false, ""), Ok("manual"));
+}
+#[test]
+fn recovery_requires_explicit_saved_or_demo_scope() {
+    for src in ["rust", "demo"] {
+        assert_eq!(recovery_flag(src, "preview", None), Ok(None));
+        assert_eq!(
+            recovery_flag(src, "run", Some("resume")),
+            Ok(Some("--resume"))
+        );
+        assert!(recovery_flag(src, "discard", None).is_err());
+        assert!(recovery_flag(src, "preview", Some("resume")).is_err());
+    }
+    for src in ["remember", "desktop", "manual"] {
+        assert!(recovery_flag(src, "run", Some("save")).is_err());
+        assert!(recovery_flag(src, "discard", Some("save")).is_err());
+    }
 }
