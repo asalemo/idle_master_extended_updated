@@ -1,0 +1,103 @@
+use std::collections::BTreeSet;
+
+#[cfg(any(windows, test))]
+fn tracked(log: &str, alive: impl Fn(u32) -> bool) -> BTreeSet<u32> {
+    let mut processes = BTreeSet::new();
+    for line in log.lines() {
+        let Some((_, message)) = line.split_once("] ") else {
+            continue;
+        };
+        let mut words = message.split_whitespace();
+        let kind = words.next();
+        let Some(id) = words.next().and_then(|n| n.parse::<u32>().ok()) else {
+            continue;
+        };
+        if id == 0 {
+            continue;
+        }
+        match (kind, words.next(), words.next()) {
+            (Some("AppID"), Some("adding"), Some("PID")) => {
+                if let Some(pid) = words.next().and_then(|s| s.parse::<u32>().ok()) {
+                    processes.insert((id, pid));
+                }
+            }
+            (Some("AppID"), Some("no"), Some("longer")) => {
+                if let Some(pid) = words
+                    .nth(2)
+                    .and_then(|s| s.trim_end_matches(',').parse::<u32>().ok())
+                {
+                    processes.remove(&(id, pid));
+                }
+            }
+            (Some("Remove"), Some("from"), Some("running")) => {
+                processes.retain(|&(app, _)| app != id)
+            }
+            _ => (),
+        }
+    }
+    processes
+        .into_iter()
+        .filter_map(|(id, pid)| alive(pid).then_some(id))
+        .collect()
+}
+
+#[cfg(windows)]
+pub fn active() -> Option<BTreeSet<u32>> {
+    use std::{
+        fs::File,
+        io::{Read, Seek, SeekFrom},
+        path::PathBuf,
+    };
+    use windows_sys::Win32::{
+        Foundation::CloseHandle,
+        System::Threading::{GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION},
+    };
+    use winreg::{RegKey, enums::HKEY_CURRENT_USER};
+    let steam = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey("Software\\Valve\\Steam")
+        .ok()?;
+    let path: String = steam.get_value("SteamPath").ok()?;
+    let mut file = File::open(PathBuf::from(path).join("logs/gameprocess_log.txt")).ok()?;
+    let start = file.metadata().ok()?.len().saturating_sub(2_000_000);
+    file.seek(SeekFrom::Start(start)).ok()?;
+    let mut bytes = Vec::new();
+    file.take(2_000_000).read_to_end(&mut bytes).ok()?;
+    let mut ids = tracked(&String::from_utf8_lossy(&bytes), |pid| {
+        // Query only process liveness, never memory or command lines.
+        unsafe {
+            let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if handle.is_null() {
+                return false;
+            }
+            let mut code = 0;
+            let live = GetExitCodeProcess(handle, &mut code) != 0 && code == 259;
+            CloseHandle(handle);
+            live
+        }
+    });
+    if let Ok(apps) = steam.open_subkey("Apps") {
+        for name in apps.enum_keys().flatten() {
+            if let Ok(id) = name.parse::<u32>()
+                && id > 0
+                && apps
+                    .open_subkey(name)
+                    .and_then(|k| k.get_value::<u32, _>("Running"))
+                    .ok()
+                    == Some(1)
+            {
+                ids.insert(id);
+            }
+        }
+    }
+    Some(ids)
+}
+#[cfg(not(windows))]
+pub fn active() -> Option<BTreeSet<u32>> {
+    None
+}
+
+#[test]
+fn ignores_dead_and_removed_processes() {
+    let log = "[x] AppID 1 adding PID 11\n[x] AppID 2 adding PID 12\n[x] AppID 3 adding PID 13\n[x] AppID 4 adding PID 14\n[x] Remove 2 from running list\n[x] AppID 3 no longer tracking PID 13, exit code 0";
+    assert_eq!(tracked(log, |p| p != 14), BTreeSet::from([1]));
+}

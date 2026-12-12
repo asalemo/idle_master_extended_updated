@@ -1,3 +1,4 @@
+mod activity;
 mod auth;
 use auth::Source;
 mod badges;
@@ -7,7 +8,7 @@ mod worker;
 use std::{process::ExitCode, time::Duration};
 
 type Result<T> = std::result::Result<T, &'static str>;
-const USAGE: &str = "idle-master-cli (check-steam | badges) [--desktop | --prompt] [--remember] [--summary] | queue [--desktop | --prompt] [--run] [--minutes 1..1440] | forget | test-game <AppID> [seconds: 1..900, default 60]";
+const USAGE: &str = "idle-master-cli (check-steam | badges) [--desktop | --prompt] [--remember] [--summary] | queue [--desktop | --prompt] [--run] [--minutes 1..1440] | diagnose --desktop | forget | test-game <AppID> [seconds: 1..900, default 60]";
 
 #[derive(Debug, PartialEq)]
 enum Command {
@@ -97,6 +98,33 @@ fn run() -> Result<()> {
     if args == ["__queue-worker"] {
         return worker::serve();
     }
+    if args.first().is_some_and(|s| s == "__desktop") {
+        let [_, action, delay] = args.as_slice() else {
+            return Err(USAGE);
+        };
+        let minutes = delay
+            .parse::<u64>()
+            .ok()
+            .filter(|n| (1..=1440).contains(n))
+            .ok_or(USAGE)?;
+        if !matches!(action.as_str(), "preview" | "run" | "diagnose") {
+            return Err(USAGE);
+        }
+        queue::connect();
+        let result = queue::start(
+            Source::Desktop,
+            action == "run",
+            minutes,
+            action == "diagnose",
+        );
+        if let Err(message) = result {
+            queue::report_error(message)
+        }
+        return result;
+    }
+    if args == ["diagnose", "--desktop"] {
+        return queue::start(Source::Desktop, false, 120, true);
+    }
     match parse(&args.iter().map(String::as_str).collect::<Vec<_>>())? {
         Command::Help => println!("{USAGE}"),
         Command::Web {
@@ -105,7 +133,7 @@ fn run() -> Result<()> {
             remember,
             summary,
         } => badges::fetch(check, source, remember, summary)?,
-        Command::Queue(source, live, minutes) => queue::start(source, live, minutes)?,
+        Command::Queue(source, live, minutes) => queue::start(source, live, minutes, false)?,
         Command::Forget => {
             auth::forget()?;
             println!("Rust session cleared.");

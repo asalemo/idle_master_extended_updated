@@ -86,10 +86,95 @@ fn plan(items: impl Iterator<Item = (u32, Option<u32>)>, private: &HashSet<u32>)
     plan
 }
 
-pub fn start(source: Source, live: bool, minutes: u64) -> Result<()> {
+use serde_json::json;
+use std::sync::atomic::AtomicBool;
+static UI: AtomicBool = AtomicBool::new(false);
+pub fn connect() {
+    UI.store(true, Ordering::Relaxed);
+    std::thread::spawn(|| {
+        let _ = std::io::stdin().read_line(&mut String::new());
+        STOP.store(true, Ordering::Relaxed);
+    });
+}
+fn event(data: serde_json::Value) {
+    if UI.load(Ordering::Relaxed) {
+        println!("{data}")
+    }
+}
+pub fn report_error(error: &str) {
+    let message = if error.contains("privacy") {
+        "Confidentialité indisponible. Vérifiez la connexion à Steam avant de relancer."
+    } else if error.contains("previous game") {
+        "Steam suit encore le jeu précédent. La file a été arrêtée."
+    } else if error.contains("worker") {
+        "Processus Steam interrompu. Vérifiez le compte actif dans Steam."
+    } else if error.contains("rate limit") {
+        "Steam limite les requêtes. Réessayez plus tard."
+    } else if error == "Stopped" {
+        return;
+    } else {
+        "Vérifiez votre connexion et la session mémorisée dans Idle Master pour Windows."
+    };
+    event(json!({"type":"error","message":message}));
+}
+pub fn start(source: Source, live: bool, minutes: u64, diagnose: bool) -> Result<()> {
     let (web, items, _) = badges::scan(false, source, false)?;
     let private = privacy(&web)?;
-    let queue = plan(items.into_iter().map(|(id, b)| (id, b.remaining)), &private);
+    let mut unresolved = 0;
+    let mut checked = 0;
+    let mut missing = 0;
+    let mut format = 0;
+    let mut items = items;
+    for (&id, b) in &mut items {
+        if STOP.load(Ordering::Relaxed) {
+            return Ok(());
+        }
+        if let Some(reason) = b.issue {
+            if reason == "format" {
+                format += 1
+            } else {
+                missing += 1
+            }
+            if !private.contains(&id) && diagnose {
+                std::thread::sleep(Duration::from_millis(850));
+                let (count, detail) = web.inspect(id)?;
+                b.remaining = count;
+                checked += 1;
+                if b.remaining.is_none() {
+                    unresolved += 1
+                }
+                println!(
+                    "AppID {id}: list {reason}, individual {detail} {:?}",
+                    b.remaining
+                );
+                event(
+                    json!({"type":"diagnosis","id":id,"reason":reason,"detail":detail,"count":b.remaining}),
+                );
+            }
+        }
+    }
+    println!(
+        "Counters: {missing} missing or empty, {format} unexpected text. Individual checks {checked}, unresolved {unresolved}."
+    );
+    let active = crate::activity::active();
+    let mut queue = plan(items.iter().map(|(&id, b)| (id, b.remaining)), &private);
+    let initial = queue.games.len();
+    queue
+        .games
+        .retain(|(id, _)| !active.as_ref().is_some_and(|a| a.contains(id)));
+    let excluded = initial - queue.games.len();
+    let running = active.as_ref().map(|a| a.len());
+    println!("Other active games: {running:?}. Already running candidates skipped: {excluded}.");
+    if UI.load(Ordering::Relaxed) {
+        let games: Vec<_> = queue
+            .games
+            .iter()
+            .map(|(id, count)| json!({"id":id,"name":items[id].title,"count":count}))
+            .collect();
+        event(
+            json!({"type":"plan","games":games,"private":queue.hidden,"unknown":queue.unknown,"running":running,"excluded":excluded,"missing":missing,"format":format}),
+        );
+    }
     let total: u64 = queue.games.iter().map(|(_, n)| u64::from(*n)).sum();
     println!(
         "Queue: {} games, {total} drops. Private with drops skipped: {}. Unknown counters skipped: {}. Timeout: {minutes} min.",
@@ -97,7 +182,7 @@ pub fn start(source: Source, live: bool, minutes: u64) -> Result<()> {
         queue.hidden,
         queue.unknown
     );
-    if !live {
+    if !live && !diagnose {
         if let Some(&(id, n)) = queue.games.first() {
             let current = web
                 .count(id)?
@@ -106,6 +191,9 @@ pub fn start(source: Source, live: bool, minutes: u64) -> Result<()> {
                 "Preview only. First AppID {id}: list {n}, individual badge {current}. No game started."
             );
         }
+        return Ok(());
+    }
+    if !live {
         return Ok(());
     }
     run(&web, queue, Duration::from_secs(minutes * 60))
@@ -121,6 +209,12 @@ trait Engine {
     fn launch(&self, id: u32) -> Result<Option<Self::Handle>>;
     fn wait(&self, handle: &mut Self::Handle, delay: Duration) -> Result<bool>;
     fn now(&self) -> Duration;
+    fn transition(&self) -> bool {
+        true
+    }
+    fn occupied(&self, _id: u32) -> bool {
+        false
+    }
     fn cancelled(&self) -> bool {
         false
     }
@@ -134,6 +228,18 @@ impl Engine for Steam<'_> {
     }
     fn count(&self, id: u32) -> Result<Option<u32>> {
         self.0.count(id)
+    }
+    fn transition(&self) -> bool {
+        for _ in 0..12 {
+            if self.cancelled() {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(250));
+        }
+        true
+    }
+    fn occupied(&self, id: u32) -> bool {
+        crate::activity::active().is_some_and(|ids| ids.contains(&id))
     }
     fn launch(&self, id: u32) -> Result<Option<Worker>> {
         Worker::open(id, self.0.id)
@@ -157,28 +263,56 @@ impl Engine for Steam<'_> {
 }
 
 fn run(web: &Web, queue: Plan, timeout: Duration) -> Result<()> {
-    ctrlc::set_handler(|| STOP.store(true, Ordering::Relaxed))
-        .map_err(|_| "Cannot install interrupt handler")?;
+    if !UI.load(Ordering::Relaxed) {
+        ctrlc::set_handler(|| STOP.store(true, Ordering::Relaxed))
+            .map_err(|_| "Cannot install interrupt handler")?;
+    }
     drive(&Steam(web, Instant::now()), queue, timeout)
 }
 
+fn rate(count: u64, elapsed: Duration) -> f64 {
+    if elapsed.is_zero() {
+        0.0
+    } else {
+        count as f64 * 3600.0 / elapsed.as_secs_f64()
+    }
+}
 // One pass only. Stalled games cannot cycle back into the queue until a new scan.
 fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
     let interval = (timeout / 3).clamp(Duration::from_secs(30), Duration::from_secs(300));
     let mut stalled = 0;
     let mut finished = 0;
+    let mut previous = None;
+    let mut active = Duration::ZERO;
+    let mut drops = 0u64;
     for (app, _) in queue.games {
         if engine.cancelled() {
             return Ok(());
         }
+        if let Some(last) = previous.take() {
+            event(json!({"type":"transition"}));
+            if !engine.transition() {
+                return Ok(());
+            }
+            if engine.occupied(last) {
+                return Err("Steam still tracks the previous game. Queue stopped.");
+            }
+        }
+        if engine.occupied(app) {
+            event(json!({"type":"skip","id":app,"reason":"active"}));
+            continue;
+        }
         let Some(mut cards) = engine.count(app)? else {
+            event(json!({"type":"skip","id":app,"reason":"unknown"}));
             println!("AppID {app}: counter unavailable, skipped");
             continue;
         };
         if cards == 0 {
+            event(json!({"type":"skip","id":app,"reason":"complete"}));
             continue;
         }
         if !engine.public(app)? {
+            event(json!({"type":"skip","id":app,"reason":"private"}));
             println!("Skipped newly private game");
             continue;
         }
@@ -186,11 +320,16 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
             return Ok(());
         }
         let Some(mut handle) = engine.launch(app)? else {
+            event(json!({"type":"skip","id":app,"reason":"license"}));
             println!("AppID {app}: license unavailable, skipped");
             continue;
         };
         println!("AppID {app}: started with {cards} remaining");
         let mut changed = engine.now();
+        let start = changed;
+        let mut low = cards;
+        let mut earned = 0u64;
+        event(json!({"type":"started","id":app,"count":cards}));
         loop {
             let elapsed = engine.now().saturating_sub(changed);
             let delay = interval.min(timeout.saturating_sub(elapsed));
@@ -198,6 +337,7 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
                 return Ok(());
             }
             if !engine.public(app)? {
+                event(json!({"type":"skip","id":app,"reason":"private"}));
                 println!("Game became private. Rotating.");
                 break;
             }
@@ -206,6 +346,7 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
                 return Ok(());
             }
             let Some(current) = reading else {
+                event(json!({"type":"skip","id":app,"reason":"unknown"}));
                 println!("AppID {app}: counter unavailable, rotating without marking stalled");
                 break;
             };
@@ -215,9 +356,23 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
                     "AppID {app}: {cards} -> {current} after {} s",
                     now.saturating_sub(changed).as_secs()
                 );
+                let delta = u64::from(low.saturating_sub(current));
+                low = low.min(current);
+                drops += delta;
+                earned += delta;
                 cards = current;
                 changed = now;
             }
+            let elapsed = now.saturating_sub(start);
+            let session = active + elapsed;
+            println!(
+                "Observed drops: {earned} this game ({:.2}/h), {drops} this pass ({:.2}/h)",
+                rate(earned, elapsed),
+                rate(drops, session)
+            );
+            event(
+                json!({"type":"reading","id":app,"count":cards,"idle":now.saturating_sub(changed).as_secs(),"earned":earned,"drops":drops,"rate":rate(drops,session),"gameRate":rate(earned,elapsed)}),
+            );
             if cards == 0 {
                 finished += 1;
                 break;
@@ -230,11 +385,14 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
             );
             if idle >= timeout {
                 stalled += 1;
+                event(json!({"type":"stalled","id":app}));
                 println!("AppID {app}: stalled, rotating.");
                 break;
             }
         }
+        active += engine.now().saturating_sub(start);
         drop(handle);
+        previous = Some(app);
     }
     println!("Queue finished. Completed: {finished}. Stalled: {stalled}.");
     Ok(())
@@ -295,9 +453,19 @@ mod tests {
         running: Rc<Cell<bool>>,
         starts: RefCell<Vec<(u32, u64)>>,
         fail_privacy: bool,
+        gap: u64,
+        lingering: bool,
     }
     impl Engine for Fake {
         type Handle = Handle;
+        fn transition(&self) -> bool {
+            assert!(!self.running.get());
+            self.seconds.set(self.seconds.get() + self.gap);
+            true
+        }
+        fn occupied(&self, id: u32) -> bool {
+            id == 10 || (self.lingering && !self.starts.borrow().is_empty())
+        }
         fn public(&self, id: u32) -> Result<bool> {
             if self.fail_privacy && self.running.get() {
                 return Err(PRIVACY);
@@ -331,6 +499,27 @@ mod tests {
             games: ids.iter().map(|&id| (id, 4)).collect(),
             ..Plan::default()
         }
+    }
+    #[test]
+    fn handover_and_active_game_exclusion() {
+        let fake = Fake {
+            gap: 3,
+            ..Fake::default()
+        };
+        drive(&fake, games(&[10, 4, 2]), Duration::from_secs(180)).unwrap();
+        assert_eq!(*fake.starts.borrow(), [(4, 0), (2, 183)]);
+        let busy = Fake {
+            gap: 3,
+            lingering: true,
+            ..Fake::default()
+        };
+        assert!(drive(&busy, games(&[4, 2]), Duration::from_secs(180)).is_err());
+        assert_eq!(busy.starts.borrow().len(), 1);
+    }
+    #[test]
+    fn rates_use_active_seconds() {
+        assert_eq!(rate(0, Duration::ZERO), 0.);
+        assert_eq!(rate(2, Duration::from_secs(1800)), 4.);
     }
     #[test]
     fn default_two_hour_rotation() {

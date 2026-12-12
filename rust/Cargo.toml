@@ -15,4 +15,5 @@ zeroize = "1.9.2"
 [target."cfg(windows)".dependencies]
 
 tempfile = "3.27.0"
-windows-sys = { version = "0.61", features = ["Win32_Security_Cryptography", "Win32_Foundation"] }
+windows-sys = { version = "0.61", features = ["Win32_Security_Cryptography", "Win32_Foundation", "Win32_System_Threading"] }
+winreg = "0.55"

@@ -10,7 +10,8 @@ use std::{collections::BTreeMap, io::Read, time::Duration};
 
 #[derive(Debug, PartialEq)]
 pub struct Badge {
-    title: String,
+    pub title: String,
+    pub issue: Option<&'static str>,
     pub remaining: Option<u32>,
 }
 
@@ -88,11 +89,25 @@ fn parse(html: &str) -> Result<Page> {
             .chars()
             .filter(|c| !c.is_control())
             .collect();
-        let remaining = row
+        let text = row
             .select(&count)
             .next()
-            .and_then(|el| remaining(&el.text().collect::<String>()));
-        page.games.insert(id, Badge { title, remaining });
+            .map(|el| el.text().collect::<String>());
+        let remaining = text.as_deref().and_then(remaining);
+        let issue = match text.as_deref() {
+            None => Some("missing"),
+            Some(t) if t.trim().is_empty() => Some("empty"),
+            Some(_) if remaining.is_none() => Some("format"),
+            _ => None,
+        };
+        page.games.insert(
+            id,
+            Badge {
+                title,
+                remaining,
+                issue,
+            },
+        );
     }
     Ok(page)
 }
@@ -183,6 +198,9 @@ pub struct Web {
 }
 impl Web {
     pub fn count(&self, app: u32) -> Result<Option<u32>> {
+        Ok(self.inspect(app)?.0)
+    }
+    pub fn inspect(&self, app: u32) -> Result<(Option<u32>, &'static str)> {
         let body = html(
             &self.client,
             self.id,
@@ -191,9 +209,19 @@ impl Web {
         )?;
         let doc = Html::parse_document(&body);
         let sel=Selector::parse(".badge_title_stats_content .progress_info_bold, .badge_title_stats .progress_info_bold").unwrap();
-        Ok(doc
-            .select(&sel)
-            .find_map(|el| remaining(&el.text().collect::<String>())))
+        let mut reason = "missing";
+        for el in doc.select(&sel) {
+            let text = el.text().collect::<String>();
+            if let Some(count) = remaining(&text) {
+                return Ok((Some(count), "confirmed"));
+            }
+            reason = if text.trim().is_empty() {
+                "empty"
+            } else {
+                "format"
+            };
+        }
+        Ok((None, reason))
     }
 }
 pub fn scan(
@@ -224,6 +252,9 @@ pub fn scan(
 
     let mut index = 1;
     while !check_only && index < page.last {
+        if crate::worker::STOP.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err("Stopped");
+        }
         if index >= 500 {
             return Err("Pagination limit reached. Results incomplete.");
         }
@@ -297,6 +328,7 @@ mod tests {
             page.games[&42],
             Badge {
                 title: "A & B".into(),
+                issue: None,
                 remaining: Some(4)
             }
         );
