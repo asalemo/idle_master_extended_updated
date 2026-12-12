@@ -1,6 +1,9 @@
 export const languages={"fr":"Français","en":"English","de":"Deutsch","it":"Italiano","es":"Español","pt":"Português"}
 export const texts={
 fr: {
+  incomplete: "Installation incomplète. Extrayez toute l’archive.",
+  files: "Vérifier les fichiers",
+  filesOk: "Moteur et bibliothèque Steamworks présents",
   checkpoint: "Conserver la file en cas d’interruption",
   checkpointInfo: "Session mémorisée uniquement. Le coffre système conserve le compte, les AppID restants et la date. Reprise possible pendant 24 h. Désactiver efface la sauvegarde.",
   checkpointDemo: "Simulation uniquement. Les identifiants fictifs sont conservés séparément. Désactiver efface la sauvegarde.",
@@ -90,6 +93,9 @@ fr: {
   vault: "Coffre système indisponible",
 },
 en: {
+  incomplete: "Incomplete installation. Extract the entire archive.",
+  files: "Check files",
+  filesOk: "Engine and Steamworks library present",
   checkpoint: "Save the queue if interrupted",
   checkpointInfo: "Saved session only. The system vault stores the account, pending AppIDs and timestamp. Resume within 24 h. Turning this off clears the save.",
   checkpointDemo: "Simulation only. Synthetic IDs are saved separately. Turning this off clears the save.",
@@ -179,6 +185,9 @@ en: {
   vault: "System vault unavailable",
 },
 de: {
+  incomplete: "Installation unvollständig. Gesamtes Archiv entpacken.",
+  files: "Dateien prüfen",
+  filesOk: "Engine und Steamworks-Bibliothek vorhanden",
   checkpoint: "Warteschlange bei Abbruch sichern",
   checkpointInfo: "Nur gespeicherte Sitzung. Kontonummer, ausstehende AppIDs und Zeitstempel im Systemtresor. 24 h gültig. Ausschalten löscht den Stand.",
   checkpointDemo: "Nur Simulation. Test-IDs werden separat gespeichert. Ausschalten löscht den Stand.",
@@ -268,6 +277,9 @@ de: {
   vault: "Systemspeicher nicht verfügbar",
 },
 it: {
+  incomplete: "Installazione incompleta. Estrai l’intero archivio.",
+  files: "Verifica i file",
+  filesOk: "Motore e libreria Steamworks presenti",
   checkpoint: "Salva la coda in caso di interruzione",
   checkpointInfo: "Solo sessione salvata. Il portachiavi conserva account, AppID rimanenti e data. Ripresa entro 24 ore. Disattiva per cancellare.",
   checkpointDemo: "Solo simulazione. Gli ID fittizi vengono salvati separatamente. Disattiva per cancellarli.",
@@ -357,6 +369,9 @@ it: {
   vault: "Portachiavi non disponibile",
 },
 es: {
+  incomplete: "Instalación incompleta. Extrae todo el archivo.",
+  files: "Verificar archivos",
+  filesOk: "Motor y biblioteca Steamworks presentes",
   checkpoint: "Guardar la cola si se interrumpe",
   checkpointInfo: "Solo sesión guardada. La bóveda conserva cuenta, AppID pendientes y fecha. Reanuda en 24 h. Desactivar borra la copia.",
   checkpointDemo: "Solo simulación. Los ID ficticios se guardan por separado. Desactivar borra la copia.",
@@ -446,6 +461,9 @@ es: {
   vault: "Almacén no disponible",
 },
 pt: {
+  incomplete: "Instalação incompleta. Extraia todo o arquivo.",
+  files: "Verificar arquivos",
+  filesOk: "Motor e biblioteca Steamworks presentes",
   checkpoint: "Salvar a fila em caso de interrupção",
   checkpointInfo: "Apenas sessão salva. O cofre guarda a conta, os AppID pendentes e a data. Retome em 24 h. Desativar apaga a cópia.",
   checkpointDemo: "Somente simulação. IDs fictícios são salvos separadamente. Desativar apaga a cópia.",

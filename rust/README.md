@@ -1,10 +1,16 @@
-# Idle Master Rust 2.0.0-alpha.1
+# Idle Master Rust 2.0.0-alpha.2
 
 [Offline walkthrough in French and English](ALPHA.md) · [Parser measurements](BENCHMARK.md)
 
 Build a portable alpha with `node build-native.mjs --release`. Archives are placed in `target`. GitHub Actions stores the tested archives for 14 days. The desktop supports French, English, German, Italian, Spanish and Portuguese. Use `idle-master-cli simulate` for a synthetic pass.
 
 The Rust experiment lives in this directory on the rewrite/rust branch. The existing Windows application is independent.
+
+## Optional queue recovery
+
+In Settings, **Save the queue if interrupted** is off by default. It is independent of saving a Steam login. Under **Saved session** the engine keeps one snapshot at game boundaries using DPAPI, Keychain or Secret Service. Only the account number, ordered pending AppIDs and timestamp are included. No raw session or diagnostic text goes into this record. The snapshot expires for reuse after 24 hours. A matching account and a fresh eligibility check are required. Restore loads the remaining selection for review. Resume starts a fresh pass with new timers. Completion, **Delete saved queue**, disabling recovery or the CLI forget command clears the live snapshot. Expiration alone does not erase it. Temporary sessions and C# imports cannot opt in.
+
+Simulation has an independent setting and writes only synthetic IDs, a zero account and a timestamp in ~/.idle-master-simulation-v1.json. The recovery test uses a disposable home and interrupts its own synthetic process. Startup checks that the CLI and runtime exist and are nonempty without opening Steam or reading credentials.
 
 ## Windows x64
 

@@ -72,4 +72,4 @@ aside{overflow:auto!important}
 @media(max-width:940px){.brand span{display:none}header{padding:0 12px;gap:6px}header label{gap:4px}.head .search{width:37%}.toolbar,.controls{flex-wrap:wrap}.head select{max-width:29%}.facts{font-size:12px}}
 @media(max-height:680px){.facts{padding:8px 12px}.facts button{height:29px}.head{min-height:44px}.metrics small{font-size:12px}.metrics{padding:4px 0}.feed{padding:8px 12px}}
 .head .mini{padding:0}.scroll{min-width:0}header .brand{flex-shrink:0}
-
+.fileWarning{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#ffb39e;font-size:13px;overflow-wrap:anywhere}.fileWarning button{flex:none}

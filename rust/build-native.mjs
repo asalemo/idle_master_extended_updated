@@ -34,9 +34,9 @@ for(const args of [...(process.argv.includes('--installed')?[]:[['ci','--no-fund
 }
 compile(join(desktop,'src-tauri'),'idle-master-desktop')
 if(release){
-  const files=['idle-master-cli'+suffix,'idle-master-desktop'+suffix,library,'README.md','LICENSE','ALPHA.md']
+  const files=['idle-master-cli'+suffix,'idle-master-desktop'+suffix,library,'README.md','LICENSE','ALPHA.md','BENCHMARK.md']
   for(const name of files.slice(3))copyFileSync(join(root,name==='LICENSE'?'..':'.',name),join(output,name))
-  const archive='../IdleMaster-2.0.0-alpha.1-'+process.platform+'-'+process.arch
+  const archive='../IdleMaster-2.0.0-alpha.2-'+process.platform+'-'+process.arch
   if(process.platform==='win32'){
     run('powershell.exe',['-NoProfile','-NonInteractive','-Command',`Compress-Archive -LiteralPath ${files.join(',')} -DestinationPath ${archive}.zip -Force`],output)
   }else run('tar',['-czf',archive+'.tar.gz',...files],output)
