@@ -40,8 +40,13 @@ pub fn serve() -> Result<()> {
         STOP.store(true, Ordering::Relaxed);
     });
     println!("READY");
+    let mut beat = Instant::now();
     while !STOP.load(Ordering::Relaxed) {
         client.run_callbacks();
+        if beat.elapsed() >= Duration::from_secs(2) {
+            println!("ALIVE");
+            beat = Instant::now();
+        }
         if !connected() {
             return Err("Steam connection or account changed");
         }
@@ -50,7 +55,7 @@ pub fn serve() -> Result<()> {
     Ok(())
 }
 
-pub struct Worker(Child);
+pub struct Worker(Child, mpsc::Receiver<Instant>, Instant);
 impl Worker {
     pub fn open(app: u32, account: u64) -> Result<Option<Self>> {
         let mut cmd = Command::new(std::env::current_exe().map_err(|_| FAIL)?);
@@ -59,6 +64,7 @@ impl Worker {
             use std::os::windows::process::CommandExt;
             cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
         }
+        let (pulse, beats) = mpsc::channel();
         let mut worker = Self(
             cmd.arg("__queue-worker")
                 .env("SteamAppId", app.to_string())
@@ -67,6 +73,8 @@ impl Worker {
                 .stdout(Stdio::piped())
                 .spawn()
                 .map_err(|_| FAIL)?,
+            beats,
+            Instant::now(),
         );
         writeln!(worker.0.stdin.as_mut().ok_or(FAIL)?, "{app} {account}").map_err(|_| FAIL)?;
         let stdout = worker.0.stdout.take().ok_or(FAIL)?;
@@ -74,7 +82,10 @@ impl Worker {
         thread::spawn(move || {
             for line in BufReader::new(stdout).lines().map_while(|line| line.ok()) {
                 if matches!(line.as_str(), "READY" | "NO_LICENSE") {
-                    let _ = tx.send(line);
+                    if tx.send(line).is_err() {
+                        break;
+                    }
+                } else if line == "ALIVE" && pulse.send(Instant::now()).is_err() {
                     break;
                 }
             }
@@ -87,6 +98,12 @@ impl Worker {
     }
 
     pub fn active(&mut self) -> Result<bool> {
+        if let Some(latest) = self.1.try_iter().last() {
+            self.2 = latest;
+        }
+        if !responsive(self.2.elapsed()) {
+            return Err("Steam worker heartbeat lost");
+        }
         if self.0.try_wait().map_err(|_| FAIL)?.is_some() {
             return Err(FAIL);
         }
@@ -106,4 +123,12 @@ impl Drop for Worker {
         let _ = self.0.kill();
         let _ = self.0.wait();
     }
+}
+fn responsive(age: Duration) -> bool {
+    age < Duration::from_secs(30)
+}
+#[test]
+fn stalled_worker() {
+    assert!(responsive(Duration::from_secs(5)));
+    assert!(!responsive(Duration::from_secs(30)));
 }

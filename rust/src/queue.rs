@@ -48,7 +48,7 @@ fn privacy(web: &Web) -> Result<HashSet<u32>> {
     )
     .unwrap();
     url.query_pairs_mut().append_pair("access_token", token);
-    let response = client.get(url).send().map_err(|_| PRIVACY)?;
+    let response = crate::guard::request(|| client.get(url.clone()))?;
     match response.status().as_u16() {
         200 => (),
         401 | 403 => return Err("Steam denied privacy access. Renew the Steam Community session."),
@@ -101,8 +101,13 @@ fn event(data: serde_json::Value) {
         println!("{data}")
     }
 }
+pub fn retrying(seconds: u64) {
+    event(json!({"type":"retry","seconds":seconds}));
+}
 pub fn report_error(error: &str) {
-    let message = if error == "Saved Rust session unavailable." {
+    let message = if error.contains("engine") {
+        "Moteur déjà actif ou verrou indisponible."
+    } else if error == "Saved Rust session unavailable." {
         "Aucune session mémorisée. Choisissez QR code Steam ou Saisie manuelle."
     } else if error.contains("keyring") || error.contains("storage") {
         "Coffre système indisponible. Déverrouillez-le ou utilisez une session temporaire."
@@ -132,6 +137,7 @@ pub fn start_with(
     diagnose: bool,
 ) -> Result<()> {
     // Do not replace a saved session until the requested preview succeeds.
+    let _lock = live.then(crate::guard::exclusive).transpose()?;
     let pending = remember.then(|| value.clone());
     let (web, items, _) = badges::scan_with(false, value, false)?;
     let private = privacy(&web)?;
