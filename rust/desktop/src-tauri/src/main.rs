@@ -39,6 +39,13 @@ fn clear_memory(window: WebviewWindow, state: State<'_, Control>) {
     }
 }
 
+#[tauri::command]
+fn skip(window: WebviewWindow, state: State<'_, Control>, id: u32) -> Result<(), String> {
+    qr::main_only(&window)?;
+    let mut session = state.lock().map_err(|_| "Session indisponible")?;
+    let pipe = session.pipe.as_mut().ok_or("Session inactive")?;
+    writeln!(pipe, "skip {id}").map_err(|_| "Session inactive".to_owned())
+}
 fn validate(
     session: &str,
     action: &str,
@@ -55,6 +62,7 @@ fn validate(
     }
     if token.is_empty() && !remember {
         match session {
+            "demo" => return Ok("demo"),
             "memory" => return Ok("manual"),
             "rust" => return Ok("rust"),
             "desktop" if cfg!(windows) => return Ok("desktop"),
@@ -65,7 +73,9 @@ fn validate(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 async fn execute(
+    selection: (Vec<u32>, bool),
     action: String,
     session: String,
     token: String,
@@ -93,6 +103,11 @@ async fn execute(
     if !matches!(action.as_str(), "preview" | "run" | "diagnose") || !(1..=1440).contains(&minutes)
     {
         return Err("Paramètres invalides.".into());
+    }
+    if action == "run"
+        && (selection.0.is_empty() || selection.0.len() > 40000 || selection.0.contains(&0))
+    {
+        return Err("Sélection invalide".into());
     }
     let mut child = {
         let mut session = state.lock().map_err(|_| "Session indisponible.")?;
@@ -127,6 +142,16 @@ async fn execute(
             .stderr(Stdio::null())
             .spawn()
             .map_err(|_| "Moteur introuvable. Relancez la compilation.")?;
+        if action == "run"
+            && !child
+                .stdin
+                .as_mut()
+                .is_some_and(|p| writeln!(p, "{}", serde_json::json!(selection)).is_ok())
+        {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err("Sélection invalide".into());
+        }
         if let Some(value) = secret
             && !child
                 .stdin
@@ -183,6 +208,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             execute,
+            skip,
             stop,
             clear_memory,
             qr::confirm_qr

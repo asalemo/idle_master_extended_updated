@@ -117,6 +117,9 @@ fn run() -> Result<()> {
         if !matches!(action.as_str(), "preview" | "run" | "diagnose") {
             return Err(USAGE);
         }
+        if action == "run" {
+            queue::configure()?;
+        }
         if source == "demo" {
             queue::connect();
             return queue::simulate(action == "run", minutes, true);

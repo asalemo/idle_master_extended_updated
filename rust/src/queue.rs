@@ -89,10 +89,60 @@ fn plan(items: impl Iterator<Item = (u32, Option<u32>)>, private: &HashSet<u32>)
 use serde_json::json;
 use std::sync::atomic::AtomicBool;
 static UI: AtomicBool = AtomicBool::new(false);
+static SKIP: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+static ORDER: std::sync::OnceLock<(Vec<u32>, bool)> = std::sync::OnceLock::new();
+pub fn configure() -> Result<()> {
+    use std::io::BufRead;
+    let mut line = String::new();
+    let err = "Invalid selection";
+    std::io::stdin()
+        .lock()
+        .take(500001)
+        .read_line(&mut line)
+        .map_err(|_| err)?;
+    let (ids, pause): (Vec<u32>, bool) = serde_json::from_str(&line).map_err(|_| err)?;
+    if ids.is_empty() || ids.len() > 40000 || ids.contains(&0) {
+        return Err(err);
+    }
+    ORDER.set((ids, pause)).map_err(|_| err)
+}
+fn selected(queue: &mut Plan, order: &[u32]) {
+    let ranks: std::collections::HashMap<_, _> = order
+        .iter()
+        .copied()
+        .enumerate()
+        .rev()
+        .map(|(i, id)| (id, i))
+        .collect();
+    queue.games.retain(|p| ranks.contains_key(&p.0));
+    queue.games.sort_unstable_by_key(|p| ranks[&p.0]);
+}
+#[test]
+fn selection_cannot_inject_or_duplicate() {
+    let mut p = plan(
+        [
+            (12, Some(3)),
+            (11, Some(1)),
+            (13, None),
+            (10, Some(1)),
+            (14, Some(2)),
+        ]
+        .into_iter(),
+        &HashSet::from([10]),
+    );
+    selected(&mut p, &[12, 11, 12, 10, 13, 99]);
+    assert_eq!(p.games, [(12, 3), (11, 1)]);
+}
 pub fn connect() {
     UI.store(true, Ordering::Relaxed);
     std::thread::spawn(|| {
-        let _ = std::io::stdin().read_line(&mut String::new());
+        for line in std::io::stdin().lines().map_while(|r| r.ok()) {
+            if let Some(id) = line.strip_prefix("skip ").and_then(|v| v.parse().ok()) {
+                SKIP.store(id, Ordering::Relaxed)
+            } else {
+                break;
+            }
+        }
         STOP.store(true, Ordering::Relaxed);
     });
 }
@@ -187,10 +237,14 @@ pub fn start_with(
     let running = active.as_ref().map(|a| a.len());
     println!("Other active games: {running:?}. Already running candidates skipped: {excluded}.");
     if UI.load(Ordering::Relaxed) {
+        if let Some((ids, _)) = ORDER.get() {
+            selected(&mut queue, ids);
+        }
+        let installed = crate::activity::installed();
         let games: Vec<_> = queue
             .games
             .iter()
-            .map(|(id, count)| json!({"id":id,"name":items[id].title,"count":count}))
+            .map(|(id, count)| json!({"id":id,"installed":installed.as_ref().map(|set|set.contains(id)),"name":items[id].title,"count":count}))
             .collect();
         event(
             json!({"type":"plan","games":games,"private":queue.hidden,"unknown":queue.unknown,"running":running,"excluded":excluded,"missing":missing,"format":format}),
@@ -231,6 +285,12 @@ use std::{sync::atomic::Ordering, time::Instant};
 trait Engine {
     type Handle;
     fn prepare(&self) {}
+    fn resume(&self) -> Result<bool> {
+        Ok(true)
+    }
+    fn conflict(&self, _id: u32) -> bool {
+        false
+    }
     fn public(&self, id: u32) -> Result<bool>;
     fn count(&self, id: u32) -> Result<Option<u32>>;
     fn launch(&self, id: u32) -> Result<Option<Self::Handle>>;
@@ -250,6 +310,25 @@ trait Engine {
 struct Steam<'a>(&'a Web, Instant);
 impl Engine for Steam<'_> {
     type Handle = Worker;
+    fn conflict(&self, id: u32) -> bool {
+        ORDER.get().is_some_and(|(_, pause)| *pause)
+            && crate::activity::active().is_some_and(|ids| ids.into_iter().any(|other| other != id))
+    }
+    fn resume(&self) -> Result<bool> {
+        if self.conflict(0) {
+            event(json!({"type":"paused"}));
+            while self.conflict(0) {
+                for _ in 0..20 {
+                    if self.cancelled() {
+                        return Ok(false);
+                    }
+                    std::thread::sleep(Duration::from_millis(250))
+                }
+            }
+            event(json!({"type":"resumed"}));
+        }
+        Ok(!self.cancelled())
+    }
     fn public(&self, id: u32) -> Result<bool> {
         Ok(!privacy(self.0)?.contains(&id))
     }
@@ -280,6 +359,9 @@ impl Engine for Steam<'_> {
     fn wait(&self, handle: &mut Worker, delay: Duration) -> Result<bool> {
         let start = Instant::now();
         while start.elapsed() < delay {
+            if SKIP.load(Ordering::Relaxed) != 0 {
+                break;
+            }
             if !handle.active()? {
                 return Ok(false);
             }
@@ -312,7 +394,9 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
     let mut previous = None;
     let mut active = Duration::ZERO;
     let mut drops = 0u64;
-    for (app, _) in queue.games {
+    let mut pending = std::collections::VecDeque::from(queue.games);
+    while let Some((app, expected)) = pending.pop_front() {
+        SKIP.store(0, Ordering::Relaxed);
         if engine.cancelled() {
             return Ok(());
         }
@@ -325,6 +409,9 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
                 return Err("Steam still tracks the previous game. Queue stopped.");
             }
         }
+        if !engine.resume()? {
+            return Ok(());
+        }
         if engine.occupied(app) {
             event(json!({"type":"skip","id":app,"reason":"active"}));
             continue;
@@ -335,6 +422,9 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
             println!("AppID {app}: counter unavailable, skipped");
             continue;
         };
+        if cards != expected {
+            event(json!({"type":"mismatch","id":app,"expected":expected,"count":cards}));
+        }
         if cards == 0 {
             event(json!({"type":"skip","id":app,"reason":"complete"}));
             continue;
@@ -363,6 +453,15 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
             let delay = interval.min(timeout.saturating_sub(elapsed));
             if !engine.wait(&mut handle, delay)? {
                 return Ok(());
+            }
+            if SKIP.swap(0, Ordering::Relaxed) == app {
+                event(json!({"type":"skip","id":app,"reason":"manual"}));
+                break;
+            }
+            if engine.conflict(app) {
+                pending.push_front((app, cards));
+                event(json!({"type":"skip","id":app,"reason":"paused"}));
+                break;
             }
             if !engine.public(app)? {
                 event(json!({"type":"skip","id":app,"reason":"private"}));
@@ -477,7 +576,7 @@ pub fn simulate(live: bool, minutes: u64, desktop: bool) -> Result<()> {
         start: Default::default(),
         paced: desktop,
     };
-    let queue = plan(
+    let mut queue = plan(
         [
             (101, Some(4)),
             (102, Some(5)),
@@ -489,6 +588,9 @@ pub fn simulate(live: bool, minutes: u64, desktop: bool) -> Result<()> {
         .into_iter(),
         &HashSet::from([104]),
     );
+    if let Some((ids, _)) = ORDER.get() {
+        selected(&mut queue, ids);
+    }
     let games:Vec<_>=queue.games.iter().map(|&(id,count)|json!({"id":id,"count":count,"name":match id {101=>"Solar Drift",102=>"Skyline Valley",_=>"Paper Trails"},"installed":id==101})).collect();
     event(
         json!({"type":"plan","games":games,"private":queue.hidden,"unknown":queue.unknown,"running":0,"excluded":0}),
