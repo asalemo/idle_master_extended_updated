@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs'
 const browser=await chromium.launch({headless:true,channel:process.env.BROWSER_CHANNEL || 'msedge'})
 const server=await preview({preview:{host:'127.0.0.1',port:0}})
 try {
-  const page=await browser.newPage()
+  const page=await browser.newPage({locale:'fr-FR'})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.setDefaultTimeout(5000)
@@ -15,11 +15,12 @@ try {
     window.__TAURI_INTERNALS__={
       transformCallback:()=>1,unregisterCallback:()=>{},
       invoke:async (cmd,args)=>{
+        if(cmd==='skip'){window.skipped=args.id;return}
         if(cmd==='stop'){finish(false);return}
         if(cmd==='confirm_qr'){approve(true);return}
         if(cmd==='clear_memory')return
         window.lastSource=args.session
-        window.saved=args.remember
+        window.selection=args.selection;window.saved=args.remember
         window.hasToken=!!args.token
         const send=e=>args.events.onmessage(e)
         if(args.session==='qr'){
@@ -28,10 +29,10 @@ try {
           if(!await new Promise(resolve=>{approve=finish=resolve})) throw new Error('Annulée')
         }
         if(args.action==='diagnose')send({type:'diagnosis',id:9876,detail:'missing',count:null})
-        send({type:'plan',games:['Solar Drift','Skyline Valley','Paper Trails','Starlight Express','The Silent Islands','Northwind','Sunken Pier','Last Stop'].map((name,i)=>({id:3200+i,name,count:2+i})),unknown:1,private:4,excluded:1,running:2})
+        send({type:'plan',games:['Solar Drift','Skyline Valley','Paper Trails','Starlight Express','The Silent Islands','Northwind','Sunken Pier','Last Stop'].map((name,i)=>({id:3200+i,name,installed:i===7?null:i%2===0,count:2+i})),unknown:1,private:4,excluded:1,running:2})
         if(args.action==='run'){
-          send({type:'started',id:3200,count:2})
-          send({type:'reading',id:3200,count:1,rate:2,gameRate:2,drops:1,idle:60})
+          send({type:'started',id:args.selection[0][0],count:2})
+          send({type:'reading',id:args.selection[0][0],count:1,rate:2,gameRate:2,drops:1,idle:60})
           await new Promise(resolve=>finish=resolve)
         }
       }
@@ -66,8 +67,10 @@ try {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     if(existsSync('../target'))await page.screenshot({path:'../target/ui-'+width+'.png'})
   }
+  await click('Sauter')
+  assert.equal(await page.evaluate(()=>window.skipped),3200)
   await click('Arrêter')
-  await page.getByText('Arrêt demandé').waitFor()
+  await page.getByRole('log').getByText('Arrêt demandé').waitFor()
   await page.getByLabel('Session Steam').selectOption('new')
   await page.getByLabel('steamLoginSecure').fill('synthetic')
   await page.getByRole('checkbox').check()
@@ -79,7 +82,7 @@ try {
   await source.selectOption('qr')
   assert.equal(await page.getByRole('checkbox').isChecked(),false)
   await click('Ouvrir Steam')
-  await page.getByText('Validez sur votre téléphone').waitFor()
+  await page.getByRole('heading',{name:'Validez sur votre téléphone'}).waitFor()
   if(existsSync('../target'))await page.screenshot({path:'../target/ui-qr.png'})
   await click('Arrêter')
   await page.getByText('Connexion annulée').waitFor()
@@ -93,6 +96,27 @@ try {
     assert.equal(await source.inputValue(),remember?'rust':'memory')
     assert.deepEqual(await page.evaluate(()=>[window.lastSource,window.saved,window.hasToken]),['qr',remember,false])
   }
+  await source.selectOption('demo')
+  await click('Simulation hors ligne')
+  await page.getByLabel('Installés',{exact:true}).selectOption('absent')
+  assert.equal(await page.locator('tbody tr').count(),3)
+  await click('Sélectionner les résultats')
+  await click('Placer en tête Northwind')
+  await click('Simuler')
+  await page.locator('tr.live').waitFor()
+  assert.match(await page.locator('tr.live').textContent(),/Northwind/)
+  assert.deepEqual(await page.evaluate(()=>window.selection),[[3205,3201,3203],true])
+  await click('Arrêter')
+  await click('Statistiques')
+  await page.getByText(/Estimation indicative/).waitFor()
+  await click('Réglages')
+  await page.getByRole('checkbox').uncheck()
+  for(const lang of ['en','de','it','pt','es','fr']){
+    await page.locator('header>select').selectOption(lang)
+    assert.equal(await page.locator('html').getAttribute('lang'),lang)
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  }
+  assert.deepEqual(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.preferences)).sort()),['language','minutes','pause','sort'])
   assert.deepEqual(errors,[])
   console.log('Offline dashboard interactions passed')
 }finally{

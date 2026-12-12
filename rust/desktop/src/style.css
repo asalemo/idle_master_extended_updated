@@ -51,3 +51,25 @@ footer{font-size:12px}
 .signin small{width:100%}
 .signin.qr small{width:auto}
 @media(max-height:680px){.empty{padding:10px;gap:7px}.empty svg{height:25px}.empty p{font-size:13px}}
+header{gap:10px}
+header select{max-width:185px}
+input[type=checkbox]{width:auto;accent-color:var(--accent)}
+.chosen,.chosen:hover:enabled{color:var(--accent);background:#143932;border-color:#307466}
+.tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 12px}
+.tools>*{height:30px;font-size:12px}
+.mini{display:inline-flex;font-size:15px;vertical-align:middle;padding:0;width:25px;height:25px;margin-right:6px}
+.muted{opacity:.6}
+.panel>.head{justify-content:flex-start;gap:7px}
+.head .search,aside .head button{margin-left:auto}
+.head select{max-width:32%}
+.head button{padding:0 9px}
+td:nth-child(3){white-space:normal}
+main{min-height:535px}
+.split{min-height:245px}
+aside .feed{min-height:58px}
+aside{overflow:auto!important}
+.now,.brand{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:940px){.brand span{display:none}header{padding:0 12px;gap:6px}header label{gap:4px}.head .search{width:37%}.toolbar,.controls{flex-wrap:wrap}.head select{max-width:29%}.facts{font-size:12px}}
+@media(max-height:680px){.facts{padding:8px 12px}.facts button{height:29px}.head{min-height:44px}.metrics small{font-size:12px}.metrics{padding:4px 0}.feed{padding:8px 12px}}
+.head .mini{padding:0}.scroll{min-width:0}header .brand{flex-shrink:0}
+
