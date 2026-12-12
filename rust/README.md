@@ -17,7 +17,24 @@ The script places the matching Steamworks DLL next to the executable. It only ru
 
 ## Steam Community
 
-Run `cargo run --locked -- check-steam` to validate your own Steam Community web session and read one badge page. Run `cargo run --locked -- badges` to scan paginated badges. Each command prompts locally for the steamLoginSecure cookie value with echo disabled. This secret grants account access. Never share it or pass it as an argument. The CLI has no password login, browser integration, session persistence or access to the Windows app's saved session.
+From the rust directory, use the following commands on Windows.
+
+```powershell
+# Validate the existing Idle Master Windows session without copying it to disk
+cargo run --locked -- check-steam --desktop
+# Read all pages and print totals only
+cargo run --locked -- badges --desktop --summary
+# Explicitly remember the validated session for the Rust CLI
+cargo run --locked -- check-steam --desktop --remember
+# Revalidate the Rust session and list badges
+cargo run --locked -- badges
+# Remove only the local Rust copy
+cargo run --locked -- forget
+```
+
+By default the CLI uses its own saved session or prompts for a masked steamLoginSecure value. Use `--prompt` to replace an expired session manually. Never share this secret or put it in arguments. The CLI does not collect passwords or open a browser. The desktop option reads only the existing manual session of Idle Master Extended, not the Steam client or a browser.
+
+Only `--remember` writes a session, after Steam confirms the account and returns the first badge page. Windows DPAPI protects the file at `%LOCALAPPDATA%\IdleMasterRust\session.bin` for the current Windows user. Other programs running as that user could decrypt it. Forgetting the local copy does not revoke the Steam session or remove the C# copy. Storage and desktop reuse require Windows.
 
 Output lists AppID, remaining drops and game title. Foil badges and confirmed zero counts are omitted. A question mark means an unknown count, excluded from the total. The parser requests English pages and checks the signed-in Steam ID. A changed page format can cause a failed check.
 
