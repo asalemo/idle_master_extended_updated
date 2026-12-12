@@ -1,4 +1,8 @@
-# Idle Master CLI • Rust prototype
+# Idle Master Rust 2.0.0-alpha.1
+
+[Offline walkthrough in French and English](ALPHA.md) · [Parser measurements](BENCHMARK.md)
+
+Build a portable alpha with `node build-native.mjs --release`. Archives are placed in `target`. GitHub Actions stores the tested archives for 14 days. The desktop supports French, English, German, Italian, Spanish and Portuguese. Use `idle-master-cli simulate` for a synthetic pass.
 
 The Rust experiment lives in this directory on the rewrite/rust branch. The existing Windows application is independent.
 
@@ -110,6 +114,6 @@ Omit `--desktop` to use the Rust session or a masked prompt. The default timeout
 
 ### Handover and statistics
 
-After the worker exits, the queue waits three seconds before the next game. If the previous game is still detected, the pass stops. On Windows, detection combines Steam's Running registry values and the last 2 MB of the local game process log checked against live PIDs. It is best effort. Linux and macOS check Steam game process logs against live PIDs in standard installation locations. Already active candidates are skipped. Unrelated games are counted and left alone. Detection may be incomplete with stale registry entries, log rollover or inaccessible processes.
+After the worker exits, the queue waits three seconds before the next game. If the previous game is still detected, the pass stops. On Windows, detection combines Steam's Running registry values and the last 2 MB of the local game process log checked against live PIDs. It is best effort. Linux and macOS check Steam game process logs against live PIDs in standard installation locations. Already active candidates are skipped. The desktop pauses by default around detected unrelated activity. The CLI leaves unrelated games running. Detection may be incomplete with stale registry entries, log rollover or inaccessible processes.
 
 Rates use observed decreases below each game's lowest confirmed remaining count divided by active hours. A temporary increase and return to the same value does not count twice. The session rate excludes scanning and handover time. These estimates reflect badge counters, not verified inventory deliveries. No rate history is persisted.
