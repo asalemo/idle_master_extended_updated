@@ -44,3 +44,8 @@ p{line-height:1.55}.facts,.feed{padding:16px 18px;font-size:13px}
 footer{font-size:12px}
 @media(max-width:930px){main{padding:16px;gap:12px}h1{font-size:21px}.split{gap:10px}.metrics div{padding:0 12px}.toolbar,.controls{gap:6px}td,th{padding:8px}.head{padding:0 12px}button{padding:0 9px}.facts,.feed{padding:12px}}
 @media(max-height:680px){main{gap:10px;padding-block:12px}.metrics{padding:7px 0}b{font-size:23px}.head{min-height:48px}header{height:46px}main{height:calc(100vh - 46px)}.facts{gap:6px}footer{display:none}}
+.signin{display:flex;align-items:center;gap:10px 24px;flex-wrap:wrap}
+.signin label:first-child{flex:1}
+.signin input[type=password]{background:#181e26;border:1px solid #536173;padding:8px;border-radius:6px;min-width:120px}
+.signin input[type=checkbox]{width:auto;accent-color:var(--accent)}
+.signin small{width:100%}

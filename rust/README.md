@@ -15,13 +15,24 @@ cargo clippy --locked --all-targets -- -D warnings
 
 The script places the matching Steamworks DLL next to the executable. It only runs the help command.
 
-## French desktop dashboard (Windows preview)
+## Standalone desktop preview
 
-Run `./build-desktop.ps1` from PowerShell 7 with Node.js 22.12+ and the Windows build prerequisites above. The build installs the locked frontend dependencies and places the dashboard, CLI and Steamworks DLL together in `target/debug`. Keep all three files together. The desktop preview requires WebView2 on Windows. The session selector defaults to Idle Master Extended for Windows. To work independently of the C# app, use `cargo run --locked -- check-steam --prompt --remember` locally and select **Rust**. Switching sources clears the previous queue and statistics. The desktop never falls back to another source or opens a credential prompt. Secure persistence still requires Windows DPAPI. Linux and macOS desktop builds are not yet supported.
+Build on the target OS with stable Rust, Node.js 22.12+ and npm. No C# application or .NET runtime is required. Run `node build-native.mjs` from the rust folder. This creates a development build under `target/native`. Keep the desktop executable, CLI and Steamworks library together. Use a graphical session with the Steam desktop client running under the same account for live tests.
 
-Open `target/debug/idle-master-desktop.exe` and select **Lire les badges** to preview eligible games. **Vérifier les compteurs** checks non-private unknowns individually. **Démarrer** starts a fresh pass with the selected timeout, which may change visible Steam activity. **Arrêter** requests cancellation. A network request already in progress may take up to 20 seconds to finish. Closing the window also closes the engine control pipe.
+| Target | Build prerequisites | Optional saved session |
+| --- | --- | --- |
+| Windows x64 | MSVC, Windows SDK, WebView2 | DPAPI |
+| macOS | Xcode command line tools | Keychain |
+| Linux x64 | See the Ubuntu 24.04 dependencies in [the native workflow](../.github/workflows/rust-desktop.yml) | Secret Service over the session bus |
 
-Use `node test-ui.mjs` from `desktop` after building to exercise the compiled UI with synthetic data and a headless Edge instance. This test never invokes Steam. Set BROWSER_CHANNEL to chrome to use Chrome.
+Launch `idle-master-desktop` (with the .exe suffix on Windows). This preview is unsigned. Native build tests do not establish that Steam will award cards or that a specific account works on every system.
+
+1. Choose **Nouvelle session** and enter your own Steam Community steamLoginSecure value locally. This is a sensitive session credential. Never send it in chat or enter a password here.
+2. Leave **Mémoriser sur cet appareil** unchecked for a temporary session. Switching away from this source clears the in-memory session. Saving requires an available system vault. No plaintext fallback is used.
+3. **Lire les badges** validates the session and previews the queue. **Vérifier les compteurs** checks unresolved badges individually. **Session mémorisée** uses the Rust vault. **Ancienne version C#** is an optional read-only source on Windows only.
+4. **Démarrer** starts real Steam activity. **Arrêter** requests cancellation. In-flight requests can take up to 20 seconds to finish. Closing the dashboard closes the engine control pipe.
+
+Use `cargo run --locked -- forget` to remove the Rust vault entry. This does not revoke a Steam session. For an offline UI check run `node test-ui.mjs` in desktop after building, with Edge installed or BROWSER_CHANNEL set to chrome.
 
 ## VS Code on Windows
 
@@ -52,13 +63,13 @@ cargo run --locked -- forget
 
 By default the CLI uses its own saved session or prompts for a masked steamLoginSecure value. Use `--prompt` to replace an expired session manually. Never share this secret or put it in arguments. The CLI does not collect passwords or open a browser. The desktop option reads only the existing manual session of Idle Master Extended, not the Steam client or a browser.
 
-Only `--remember` writes a session, after Steam confirms the account and returns the first badge page. Windows DPAPI protects the file at `%LOCALAPPDATA%\IdleMasterRust\session.bin` for the current Windows user. Other programs running as that user could decrypt it. Forgetting the local copy does not revoke the Steam session or remove the C# copy. Storage and desktop reuse require Windows.
+Only `--remember` writes a session, after Steam confirms the account and returns the first badge page. Windows DPAPI protects the file at `%LOCALAPPDATA%\IdleMasterRust\session.bin` for the current Windows user. Other programs running as that user could decrypt it. Forgetting the local copy does not revoke the Steam session or remove the C# copy. Only legacy desktop reuse requires Windows.
 
 Output lists AppID, remaining drops and game title. Foil badges and confirmed zero counts are omitted. A question mark means an unknown count, excluded from the total. The parser requests English pages and checks the signed-in Steam ID. A changed page format can cause a failed check.
 
 ### Diagnose unknown counts
 
-Run `cargo run --locked -- diagnose --desktop` for a read-only comparison. Missing, empty or unrecognized list counters stay unknown until a non-private individual badge confirms a number. The diagnostic applies only to that scan. A new queue run uses a fresh list and skips unresolved entries.
+Run `cargo run --locked -- diagnose` for a read-only comparison. Missing, empty or unrecognized list counters stay unknown until a non-private individual badge confirms a number. The diagnostic applies only to that scan. A new queue run uses a fresh list and skips unresolved entries.
 
 ## One game
 
@@ -88,6 +99,6 @@ Omit `--desktop` to use the Rust session or a masked prompt. The default timeout
 
 ### Handover and statistics
 
-After the worker exits, the queue waits three seconds before the next game. If the previous game is still detected, the pass stops. On Windows, detection combines Steam's Running registry values and the last 2 MB of the local game process log checked against live PIDs. It is best effort. Already active candidates are skipped. Unrelated games are counted and left alone. Detection may be incomplete with stale registry entries, log rollover or inaccessible processes.
+After the worker exits, the queue waits three seconds before the next game. If the previous game is still detected, the pass stops. On Windows, detection combines Steam's Running registry values and the last 2 MB of the local game process log checked against live PIDs. It is best effort. Linux and macOS check Steam game process logs against live PIDs in standard installation locations. Already active candidates are skipped. Unrelated games are counted and left alone. Detection may be incomplete with stale registry entries, log rollover or inaccessible processes.
 
 Rates use observed decreases below each game's lowest confirmed remaining count divided by active hours. A temporary increase and return to the same value does not count twice. The session rate excludes scanning and handover time. These estimates reflect badge counters, not verified inventory deliveries. No rate history is persisted.

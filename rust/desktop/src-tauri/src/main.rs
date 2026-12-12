@@ -1,15 +1,18 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 use serde_json::Value;
+use std::io::Write;
 use std::{
     io::{BufRead, BufReader},
     process::{ChildStdin, Command, Stdio},
     sync::Mutex,
 };
 use tauri::{State, ipc::Channel};
+use zeroize::Zeroizing;
 
 #[derive(Default)]
 struct Session {
     busy: bool,
+    token: Option<Zeroizing<String>>,
     pipe: Option<ChildStdin>,
 }
 type Control = Mutex<Session>;
@@ -22,17 +25,51 @@ fn stop(state: State<'_, Control>) {
 }
 
 #[tauri::command]
+fn clear_memory(state: State<'_, Control>) {
+    if let Ok(mut session) = state.lock() {
+        session.token.take();
+    }
+}
+
+fn validate(
+    session: &str,
+    action: &str,
+    remember: bool,
+    token: &str,
+) -> Result<&'static str, &'static str> {
+    if session == "new"
+        && action == "preview"
+        && !token.is_empty()
+        && token.len() <= 16384
+        && token.bytes().all(|c| c.is_ascii_graphic())
+    {
+        return Ok(if remember { "remember" } else { "manual" });
+    }
+    if token.is_empty() && !remember {
+        match session {
+            "memory" => return Ok("manual"),
+            "rust" => return Ok("rust"),
+            "desktop" if cfg!(windows) => return Ok("desktop"),
+            _ => (),
+        }
+    }
+    Err("Vérifiez la session sélectionnée et la saisie.")
+}
+
+#[tauri::command]
 async fn execute(
     action: String,
     session: String,
+    token: String,
+    remember: bool,
     minutes: u16,
     events: Channel<Value>,
     state: State<'_, Control>,
 ) -> Result<(), String> {
-    if !matches!(session.as_str(), "desktop" | "rust") {
-        return Err("Session inconnue.".into());
-    }
-    let source = session;
+    let token = Zeroizing::new(token);
+    let source = validate(&session, &action, remember, &token)?;
+    let fresh = session == "new";
+    let memory = session == "memory";
     if !matches!(action.as_str(), "preview" | "run" | "diagnose") || !(1..=1440).contains(&minutes)
     {
         return Err("Paramètres invalides.".into());
@@ -42,6 +79,19 @@ async fn execute(
         if session.busy {
             return Err("Une opération est déjà en cours.".into());
         }
+        let secret = if memory {
+            Some(
+                session
+                    .token
+                    .as_ref()
+                    .ok_or("Session temporaire expirée.")?
+                    .as_str(),
+            )
+        } else if fresh {
+            Some(token.as_str())
+        } else {
+            None
+        };
         let mut program = std::env::current_exe().map_err(|_| "Chemin du moteur indisponible.")?;
         program.set_file_name(format!("idle-master-cli{}", std::env::consts::EXE_SUFFIX));
         let mut cmd = Command::new(program);
@@ -51,12 +101,22 @@ async fn execute(
             cmd.creation_flags(0x08000000);
         }
         let mut child = cmd
-            .args(["__desktop", &action, &minutes.to_string(), &source])
+            .args(["__desktop", &action, &minutes.to_string(), source])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
-            .map_err(|_| "Moteur introuvable. Relancez la compilation Windows.")?;
+            .map_err(|_| "Moteur introuvable. Relancez la compilation.")?;
+        if let Some(value) = secret
+            && !child
+                .stdin
+                .as_mut()
+                .is_some_and(|p| writeln!(p, "{value}").is_ok())
+        {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err("Impossible de transmettre la session.".into());
+        }
         session.busy = true;
         session.pipe = child.stdin.take();
         child
@@ -79,6 +139,9 @@ async fn execute(
     let mut session = state.lock().map_err(|_| "Session indisponible.")?;
     session.busy = false;
     let stopped = session.pipe.take().is_none();
+    if fresh && !stopped && !remember && matches!(result, Ok(true)) {
+        session.token = Some(token);
+    }
     if stopped || matches!(result, Ok(true)) {
         Ok(())
     } else {
@@ -89,7 +152,24 @@ async fn execute(
 fn main() {
     tauri::Builder::default()
         .manage(Control::default())
-        .invoke_handler(tauri::generate_handler![execute, stop])
+        .invoke_handler(tauri::generate_handler![execute, stop, clear_memory])
         .run(tauri::generate_context!())
         .expect("Desktop runtime failed");
+}
+
+#[test]
+fn explicit_session_sources() {
+    assert_eq!(
+        validate("new", "preview", true, "synthetic"),
+        Ok("remember")
+    );
+    assert_eq!(validate("new", "preview", false, "synthetic"), Ok("manual"));
+    assert!(validate("rust", "run", true, "test").is_err());
+    assert!(validate("new", "run", false, "test").is_err());
+    assert!(validate("new", "preview", false, "x\nstop").is_err());
+    assert_eq!(
+        validate("desktop", "preview", false, "").is_ok(),
+        cfg!(windows)
+    );
+    assert_eq!(validate("memory", "run", false, ""), Ok("manual"));
 }

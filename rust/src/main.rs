@@ -8,7 +8,7 @@ mod worker;
 use std::{process::ExitCode, time::Duration};
 
 type Result<T> = std::result::Result<T, &'static str>;
-const USAGE: &str = "idle-master-cli (check-steam | badges) [--desktop | --prompt] [--remember] [--summary] | queue [--desktop | --prompt] [--run] [--minutes 1..1440] | diagnose --desktop | forget | test-game <AppID> [seconds: 1..900, default 60]";
+const USAGE: &str = "idle-master-cli (check-steam | badges) [--desktop | --prompt] [--remember] [--summary] | queue [--desktop | --prompt] [--run] [--minutes 1..1440] | diagnose [--desktop | --prompt] | forget | test-game <AppID> [seconds: 1..900, default 60]";
 
 #[derive(Debug, PartialEq)]
 enum Command {
@@ -99,11 +99,8 @@ fn run() -> Result<()> {
         return worker::serve();
     }
     if args.first().is_some_and(|s| s == "__desktop") {
-        let (action, delay, source) = match args.as_slice() {
-            [_, action, delay] => (action, delay, Source::Desktop),
-            [_, action, delay, s] if s == "desktop" => (action, delay, Source::Desktop),
-            [_, action, delay, s] if s == "rust" => (action, delay, Source::Saved),
-            _ => return Err(USAGE),
+        let [_, action, delay, source] = args.as_slice() else {
+            return Err(USAGE);
         };
         let minutes = delay
             .parse::<u64>()
@@ -113,15 +110,36 @@ fn run() -> Result<()> {
         if !matches!(action.as_str(), "preview" | "run" | "diagnose") {
             return Err(USAGE);
         }
+        let input = match source.as_str() {
+            "rust" => auth::obtain(Source::Saved),
+            "desktop" => auth::obtain(Source::Desktop),
+            "manual" => auth::from_pipe(std::io::stdin().lock()),
+            "remember" if action == "preview" => auth::from_pipe(std::io::stdin().lock()),
+            _ => return Err(USAGE),
+        };
         queue::connect();
-        let result = queue::start(source, action == "run", minutes, action == "diagnose");
+        let result = input.and_then(|value| {
+            queue::start_with(
+                value,
+                source == "remember",
+                action == "run",
+                minutes,
+                action == "diagnose",
+            )
+        });
         if let Err(message) = result {
             queue::report_error(message)
         }
         return result;
     }
-    if args == ["diagnose", "--desktop"] {
-        return queue::start(Source::Desktop, false, 120, true);
+    if args.first().is_some_and(|s| s == "diagnose") {
+        let source = match &args[1..] {
+            [] => Source::Auto,
+            [s] if s == "--prompt" => Source::Prompt,
+            [s] if s == "--desktop" => Source::Desktop,
+            _ => return Err(USAGE),
+        };
+        return queue::start(source, false, 120, true);
     }
     match parse(&args.iter().map(String::as_str).collect::<Vec<_>>())? {
         Command::Help => println!("{USAGE}"),
