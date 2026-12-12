@@ -40,8 +40,10 @@ jobs:
         run: |
           cargo fmt --all -- --check
           cargo fmt --manifest-path desktop/src-tauri/Cargo.toml -- --check
-      - name: Compile desktop, CLI and Steamworks runtime
-        run: node build-native.mjs --release
+      - name: Build, extract and test the desktop package with synthetic data
+        env:
+          BROWSER_CHANNEL: chrome
+        run: node build-native.mjs --release --verify
       - name: Run offline tests
         run: |
           cargo test --locked
@@ -50,15 +52,10 @@ jobs:
         run: |
           cargo clippy --locked --all-targets -- -D warnings
           cargo clippy --locked --manifest-path desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
-      - name: Test UI with synthetic data
-        working-directory: rust/desktop
-        env:
-          BROWSER_CHANNEL: chrome
-        run: node test-ui.mjs
-      - name: Save tested alpha archive
+      - name: Save tested beta archive
         uses: actions/upload-artifact@v4
         with:
-          name: IdleMaster-alpha-${{ matrix.os }}
-          path: rust/target/IdleMaster-2.0.0-alpha.2-*
+          name: IdleMaster-beta-${{ matrix.os }}
+          path: rust/target/IdleMaster-2.0.0-beta.1-*
           if-no-files-found: error
           retention-days: 14

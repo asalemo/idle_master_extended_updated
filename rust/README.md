@@ -1,10 +1,21 @@
-# Idle Master Rust 2.0.0-alpha.2
+# Idle Master Rust 2.0.0-beta.1
 
-[Offline walkthrough in French and English](ALPHA.md) · [Parser measurements](BENCHMARK.md)
+[First run](GUIDE.md#english) · [Guide en français](GUIDE.md#français) · [Parser measurements](BENCHMARK.md)
 
-Build a portable alpha with `node build-native.mjs --release`. Archives are placed in `target`. GitHub Actions stores the tested archives for 14 days. The desktop supports French, English, German, Italian, Spanish and Portuguese. Use `idle-master-cli simulate` for a synthetic pass.
+Idle Master displays the Steam games with card drops left. Pick a cover, check the badge count and review the queue. The bar at the bottom follows the running game while you browse. It shows estimated drops and how long the count has stayed unchanged. **Diagnostics** explains interruptions. Steam alone determines card awards.
 
-The Rust experiment lives in this directory on the rewrite/rust branch. The existing Windows application is independent.
+## Try the beta
+
+1. Download the matching artifact from a successful [Rust desktop checks run](https://github.com/asalemo/idle_master_extended_updated/actions/workflows/rust-desktop.yml?query=branch%3Arewrite%2Frust). GitHub retains the builds for 14 days. Extract the inner ZIP or tar.gz into a new folder. The SHA-256 file checks copy integrity.
+2. On Windows x64, open `idle-master-desktop.exe`. On macOS Apple Silicon, open `Idle Master.app`. On Linux x64, run `./idle-master-desktop` from the extracted directory. See [installation and platform notes](GUIDE.md#installation).
+3. Choose **Try without an account**. Set **3 min**, then choose **Simulate** to watch the offline rotation. The eight covers in simulation are original illustrations for fictional games. Reset the delay to **2 h** before normal use.
+4. Sign in only when ready for a live check. **Select only this game** and review the selection before **Start**. Browsing and reading badges start no game. Steam artwork requests use public AppIDs with credentials omitted. Disable them in Settings before connecting if preferred.
+
+The desktop supports French, English, German, Italian, Spanish and Portuguese. Rust runs independently of the older C# version. Windows and Linux builds are unsigned. The macOS application has an ad hoc signature and is not notarized. The beta requires testing on a live account before general release.
+
+## Build and verify
+
+From this directory with the [native prerequisites](#standalone-desktop-preview), run `node build-native.mjs --release --verify`. This compiles both programs, checks synthetic queue recovery, packs and extracts the archive, and replays the extracted CLI's simulation in a headless browser. Install Edge or set `BROWSER_CHANNEL=chrome` for Chrome. The test intercepts network requests and substitutes the Tauri bridge. It does not automate the native Steam sign-in window. Use `idle-master-cli simulate` for a terminal simulation.
 
 ## Optional queue recovery
 
@@ -35,12 +46,12 @@ Build on the target OS with stable Rust, Node.js 22.12+ and npm. No C# applicati
 | macOS | Xcode command line tools | Keychain |
 | Linux x64 | See the Ubuntu 24.04 dependencies in [the native workflow](../.github/workflows/rust-desktop.yml) | Secret Service over the session bus |
 
-Launch `idle-master-desktop` (with the .exe suffix on Windows). This preview is unsigned. Native build tests do not establish that Steam will award cards or that a specific account works on every system.
+Launch `idle-master-desktop` (with the .exe suffix on Windows). Native build tests do not establish that Steam will award cards or that a specific account works on every system.
 
-1. Choose **QR code Steam** or **Saisie manuelle** from **Session Steam**. Manual mode accepts your own Steam Community steamLoginSecure value locally. Never share it or enter a Steam password in this field.
-2. Leave **Mémoriser sur cet appareil** unchecked for a temporary session. Switching away from this source clears the in-memory session. Saving requires an available system vault. No plaintext fallback is used.
-3. In manual mode use **Lire les badges**. For QR sign-in select **Ouvrir Steam** and follow the steps below. Both paths validate the Steam Community session and preview the queue. **Vérifier les compteurs** checks unresolved badges individually. **Session mémorisée** uses the Rust vault. **Ancienne version C#** is an optional read-only source on Windows only.
-4. **Démarrer** starts real Steam activity. **Arrêter** requests cancellation. In-flight requests can take up to 20 seconds to finish. Closing the dashboard closes the engine control pipe.
+1. Choose **Steam QR code** or **Manual entry**. Manual mode accepts your own Steam Community steamLoginSecure value locally. Never share it or enter a Steam password in this field.
+2. Leave **Remember on this device** unchecked for a temporary session. Switching away from this source clears the in-memory session. Saving requires an available system vault. No plaintext fallback is used.
+3. In manual mode use **Read badges**. For QR sign-in select **Sign in to Steam** and follow the steps below. Both paths validate the Steam Community session and preview the queue. **Check counters** checks unresolved badges individually. **Saved session** uses the Rust vault. **C# 1.12** is an optional read-only source on Windows only.
+4. **Start** starts real Steam activity. **Stop** requests cancellation. In-flight requests can take up to 20 seconds to finish. Closing the app closes the engine control pipe.
 
 ### Steam Guard QR sign-in (experimental)
 
@@ -48,12 +59,12 @@ The [official Steam Community page](https://steamcommunity.com/login/home/) disp
 
 1. Select the storage preference before opening Steam. The default is temporary.
 2. Open Steam Guard in the Steam mobile app and scan only the code on the Steam page you just opened. Check the device and location before approving. Never share the QR.
-3. After the Steam page finishes redirecting, return to Idle Master **without closing the Steam window**. Click **Utiliser cette connexion** within three minutes. This authorizes the native engine to use that window's Steam Community session for the badge and privacy checks. The login window closes. No game starts.
-4. Closing the sign-in window, selecting **Arrêter**, or letting the timer expire cancels the pending login. Successful temporary sign-in lasts until switching sources or closing the dashboard. A remembered desktop session is written only after the preview succeeds.
+3. After the Steam page finishes redirecting, return to Idle Master **without closing the Steam window**. Click **Use this session** within three minutes. This authorizes the native engine to use that window's Steam Community session for the badge and privacy checks. The login window closes. No game starts.
+4. Closing the sign-in window, selecting **Stop**, or letting the timer expire cancels the pending login. Successful temporary sign-in lasts until switching sources or closing the app. A remembered desktop session is written only after the preview succeeds.
 
 The QR is provided by Steam. Availability depends on Steam and the system webview. Offline tests simulate the dialog and cannot verify real mobile approval.
 
-Use `cargo run --locked -- forget` to remove the Rust vault entry. This does not revoke a Steam session. For an offline UI check run `node test-ui.mjs` in desktop after building, with Edge installed or BROWSER_CHANNEL set to chrome.
+Use **Settings → Forget session** or `cargo run --locked -- forget` to remove the Rust vault entry. This does not revoke a Steam session. For an offline UI check run `node test-ui.mjs` in desktop after building, with Edge installed or BROWSER_CHANNEL set to chrome.
 
 ## VS Code on Windows
 
@@ -116,10 +127,10 @@ Omit `--desktop` to use the Rust session or a masked prompt. The default timeout
 - Read the individual badge before each launch. Check privacy before starting and on each poll. A privacy or network error stops the pass. A missing counter or unconfirmed license skips the game.
 - A separate Steamworks worker checks the desktop account, AppID, connection and license. Each worker exits before the next game starts. Steam activity may be visible.
 - Poll every third of the timeout, between 30 seconds and five minutes. Any confirmed change resets the timer. Zero completes the game. A confirmed unchanged count at the deadline marks it stalled for this pass only. Request latency can delay detection.
-- Timings and counters are printed to the console. No queue history is saved. The pass exits after the initial list, including when all games stall. Run again for a fresh scan.
+- Timings and counters are printed to the console. The CLI does not save queue history. The pass exits after the initial list, including when all games stall. Run again for a fresh scan.
 
 ### Handover and statistics
 
 After the worker exits, the queue waits three seconds before the next game. If the previous game is still detected, the pass stops. On Windows, detection combines Steam's Running registry values and the last 2 MB of the local game process log checked against live PIDs. It is best effort. Linux and macOS check Steam game process logs against live PIDs in standard installation locations. Already active candidates are skipped. The desktop pauses by default around detected unrelated activity. The CLI leaves unrelated games running. Detection may be incomplete with stale registry entries, log rollover or inaccessible processes.
 
-Rates use observed decreases below each game's lowest confirmed remaining count divided by active hours. A temporary increase and return to the same value does not count twice. The session rate excludes scanning and handover time. These estimates reflect badge counters, not verified inventory deliveries. No rate history is persisted.
+Rates use observed decreases below each game's lowest confirmed remaining count divided by active hours. A temporary increase and return to the same value does not count twice. The session rate excludes scanning and handover time. Verify deliveries separately in your Steam inventory. No rate history is persisted.

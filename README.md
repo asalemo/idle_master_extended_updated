@@ -1,6 +1,8 @@
 # Idle Master Extended Updated
 
-**Rust development branch** · Open the [rust folder](rust/) in VS Code. The [Rust CLI guide](rust/README.md) covers Windows builds, debugging, offline tests and read-only Steam checks. The Windows release below still uses C#.
+**Idle Master Rust 2.0.0-beta.1** · [Windows, macOS and Linux builds](rust/README.md#try-the-beta) · [Offline walkthrough](rust/GUIDE.md#english) · [Guide en français](rust/GUIDE.md#français)
+
+The Rust library lets you inspect game covers, check remaining drops and see what interrupted a pass. Choose **Try without an account** to explore the simulation. The published Windows release below still uses C#.
 
 Idle Master Extended reads the trading card drops remaining on your Steam badges and runs a helper for eligible games. Steam decides when cards drop.
 
