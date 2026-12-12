@@ -86,7 +86,29 @@ fn plan(items: impl Iterator<Item = (u32, Option<u32>)>, private: &HashSet<u32>)
     plan
 }
 
+use crate::recovery::{Mode, Store};
 use serde_json::json;
+
+fn recovery_plan(mode: Mode, store: Store, queue: &Plan, live: bool) -> Result<Option<Store>> {
+    if mode == Mode::Off {
+        return Ok(None);
+    }
+    if !live {
+        match store.offer(&queue.games) {
+            Ok(ids) if !ids.is_empty() => event(json!({"type":"recovery","ids":ids})),
+            Err(_) => event(json!({"type":"recovery_unavailable"})),
+            _ => (),
+        }
+        return Ok(None);
+    }
+    if mode == Mode::Resume {
+        let ids = store.offer(&queue.games)?;
+        if ids.is_empty() || !ids.iter().copied().eq(queue.games.iter().map(|p| p.0)) {
+            return Err("Queue recovery changed. Refresh badges.");
+        }
+    }
+    Ok(Some(store))
+}
 use std::sync::atomic::AtomicBool;
 static UI: AtomicBool = AtomicBool::new(false);
 static SKIP: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
@@ -155,7 +177,9 @@ pub fn retrying(seconds: u64) {
     event(json!({"type":"retry","seconds":seconds}));
 }
 pub fn report_error(error: &str) {
-    let code = if error.contains("engine") {
+    let code = if error.contains("recovery") {
+        "recoveryFailed"
+    } else if error.contains("engine") {
         "lock"
     } else if error.contains("rate limit") {
         "slow"
@@ -192,7 +216,14 @@ pub fn report_error(error: &str) {
     event(json!({"type":"error","message":message,"code":code}));
 }
 pub fn start(source: Source, live: bool, minutes: u64, diagnose: bool) -> Result<()> {
-    start_with(crate::auth::obtain(source)?, false, live, minutes, diagnose)
+    start_with(
+        crate::auth::obtain(source)?,
+        false,
+        live,
+        minutes,
+        diagnose,
+        Mode::Off,
+    )
 }
 pub fn start_with(
     value: zeroize::Zeroizing<String>,
@@ -200,6 +231,7 @@ pub fn start_with(
     live: bool,
     minutes: u64,
     diagnose: bool,
+    mode: Mode,
 ) -> Result<()> {
     // Do not replace a saved session until the requested preview succeeds.
     let _lock = live.then(crate::guard::exclusive).transpose()?;
@@ -265,6 +297,7 @@ pub fn start_with(
             json!({"type":"plan","games":games,"private":queue.hidden,"unknown":queue.unknown,"running":running,"excluded":excluded,"missing":missing,"format":format}),
         );
     }
+    let checkpoint = recovery_plan(mode, Store::Saved(web.id), &queue, live)?;
     let total: u64 = queue.games.iter().map(|(_, n)| u64::from(*n)).sum();
     println!(
         "Queue: {} games, {total} drops. Private with drops skipped: {}. Unknown counters skipped: {}. Timeout: {minutes} min.",
@@ -291,7 +324,7 @@ pub fn start_with(
     if !live {
         return Ok(());
     }
-    run(&web, queue, Duration::from_secs(minutes * 60))
+    run(&web, queue, Duration::from_secs(minutes * 60), checkpoint)
 }
 
 use crate::worker::{STOP, Worker};
@@ -392,12 +425,12 @@ impl Engine for Steam<'_> {
     }
 }
 
-fn run(web: &Web, queue: Plan, timeout: Duration) -> Result<()> {
+fn run(web: &Web, queue: Plan, timeout: Duration, checkpoint: Option<Store>) -> Result<()> {
     if !UI.load(Ordering::Relaxed) {
         ctrlc::set_handler(|| STOP.store(true, Ordering::Relaxed))
             .map_err(|_| "Cannot install interrupt handler")?;
     }
-    drive(&Steam(web, Instant::now()), queue, timeout)
+    drive_with(&Steam(web, Instant::now()), queue, timeout, checkpoint)
 }
 
 fn rate(count: u64, elapsed: Duration) -> f64 {
@@ -408,7 +441,16 @@ fn rate(count: u64, elapsed: Duration) -> f64 {
     }
 }
 // One pass only. Stalled games cannot cycle back into the queue until a new scan.
+#[cfg(test)]
 fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
+    drive_with(engine, queue, timeout, None)
+}
+fn drive_with(
+    engine: &impl Engine,
+    queue: Plan,
+    timeout: Duration,
+    checkpoint: Option<Store>,
+) -> Result<()> {
     let interval = (timeout / 3).clamp(Duration::from_secs(30), Duration::from_secs(300));
     let mut stalled = 0;
     let mut finished = 0;
@@ -417,7 +459,14 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
     let mut drops = 0u64;
     let mut pending = std::collections::VecDeque::from(queue.games);
     let mut paused_stats = None;
-    while let Some((app, expected)) = pending.pop_front() {
+    loop {
+        // Persist only at game boundaries. Keep the current game on unexpected exit.
+        if let Some(store) = checkpoint {
+            store.save(pending.iter().map(|p| p.0).collect())?;
+        }
+        let Some((app, expected)) = pending.pop_front() else {
+            break;
+        };
         SKIP.store(0, Ordering::Relaxed);
         if engine.cancelled() {
             return Ok(());
@@ -607,7 +656,7 @@ impl Engine for Demo {
         Ok(!self.cancelled())
     }
 }
-pub fn simulate(live: bool, minutes: u64, desktop: bool) -> Result<()> {
+pub fn simulate(live: bool, minutes: u64, desktop: bool, mode: Mode) -> Result<()> {
     let demo = Demo {
         clock: Default::default(),
         start: Default::default(),
@@ -632,8 +681,9 @@ pub fn simulate(live: bool, minutes: u64, desktop: bool) -> Result<()> {
     event(
         json!({"type":"plan","games":games,"private":queue.hidden,"unknown":queue.unknown,"running":0,"excluded":0}),
     );
+    let checkpoint = recovery_plan(mode, Store::Demo, &queue, live)?;
     if live {
-        drive(&demo, queue, Duration::from_secs(minutes * 60))?;
+        drive_with(&demo, queue, Duration::from_secs(minutes * 60), checkpoint)?;
     }
     Ok(())
 }

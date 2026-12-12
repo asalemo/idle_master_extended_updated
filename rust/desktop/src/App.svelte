@@ -3,9 +3,12 @@
  import { Layers, Play, Square, RefreshCw, Search, Activity, ListOrdered, CircleCheck, CircleAlert, ArrowUpToLine, SkipForward, Settings, ChartColumn, Trash2 } from '@lucide/svelte'
  import { languages,texts } from './i18n.js'
  const windows=navigator.userAgent.includes('Windows')
+ let saveDemo=false,saveSteam=false,offer=[],restored=false
  let language='fr',minutes=120,pause=true,sort='few'
  try{
    const saved=JSON.parse(localStorage.getItem('preferences')||'{}')
+   saveDemo=saved.saveDemo===true
+   saveSteam=saved.saveSteam===true
    language=Object.hasOwn(languages,saved.language)?saved.language:(Object.hasOwn(languages,navigator.language.slice(0,2))?navigator.language.slice(0,2):'en')
    if([3,15,30,60,120,240].includes(saved.minutes))minutes=saved.minutes
    if(typeof saved.pause==='boolean')pause=saved.pause
@@ -13,7 +16,7 @@
  }catch{}
  $: t=texts[language]
  $: document.documentElement.lang=language
- $: {try{localStorage.setItem('preferences',JSON.stringify({language,minutes,pause,sort}))}catch{}}
+ $: {try{localStorage.setItem('preferences',JSON.stringify({language,minutes,pause,sort,saveDemo,saveSteam}))}catch{}}
  let session='rust',token='',remember=false,qrReady=false
  let plan=null,games=[],history=[],query='',filter='all',limit=100,view='queue'
  let job='',stopping=false,fault='',active=null,idle=0,paused=false,skipping=false
@@ -28,16 +31,47 @@
    }
    return [...list].sort((a,b)=>Number(b.id===first)-Number(a.id===first)||score(a)-score(b)||a.count-b.count||a.id-b.id)
  }
- $: ordered=job==='run'?games:rank(games,sort,pin,results)
+ $: ordered=restored||job==='run'?games:rank(games,sort,pin,results)
  $: selected=ordered.filter(g=>g.count>0&&!excluded.has(g.id))
  $: visible=ordered.filter(g=>(filter==='all'||g.installed===(filter==='installed'))&&(g.name+' '+g.id).toLowerCase().includes(query.trim().toLowerCase()))
  $: total=selected.reduce((sum,g)=>sum+g.count,0)
  $: current=games.find(g=>g.id===active)
  $: demo=session==='demo'
+ $: canRecover=demo||session==='rust'
+ $: enabled=demo?saveDemo:session==='rust'&&saveSteam
+ function restoreQueue(){
+   if(job||!enabled||!offer.length)return
+   const byId=new Map(games.map(g=>[g.id,g]))
+   const pending=offer.map(id=>byId.get(id)).filter(g=>g&&g.count>0)
+   if(!pending.length){log(t.recoveryFailed,true);return}
+   games=pending
+   filter='all';query='';limit=100;excluded=new Set();pin=null
+   offer=[];restored=true;view='queue'
+   log(t.review)
+ }
+ async function discard(disable){
+   if(job||!canRecover)return
+   job='discard'
+   try{
+     await invoke('execute',{action:'discard',minutes,session,events:new Channel(),token:'',remember:false,selection:[[],pause],recovery:'save'})
+     if(disable){if(demo)saveDemo=false;else saveSteam=false}
+     offer=[];restored=false
+     log(t.cleared)
+   }catch{log(t.recoveryFailed,true)}
+   finally{job=''}
+ }
+ function toggleRecovery(e){
+   if(enabled){
+     e.currentTarget.checked=true
+     void discard(true)
+   }else if(demo)saveDemo=true
+   else saveSteam=true
+ }
  function log(message,warn=false){
    history=[{time:new Date().toLocaleTimeString(language),message,warn},...history].slice(0,100)
  }
  function resetSession(){
+   offer=[];restored=false
    token='';remember=false;qrReady=false;plan=null;games=[];history=[];query='';filter='all';fault='';active=null;idle=0;drops=0;rate=null;gameRate=null;results={};pin=null;excluded=new Set();view='queue';limit=100
    invoke('clear_memory').catch(()=>log(t.failed,true))
  }
@@ -47,6 +81,8 @@
    excluded=new Set(excluded)
  }
  function update(e){
+   if(e.type==='recovery'&&job==='preview'&&enabled){offer=e.ids;return}
+   if(e.type==='recovery_unavailable'){log(t.recoveryFailed,true);return}
    if(e.type==='qr_ready'){qrReady=true;log(t.scan);return}
    if(e.type==='plan'){
      plan=e;games=e.games
@@ -88,24 +124,29 @@
  async function run(action){
    if(job)return
    const selection=[selected.map(g=>g.id),pause]
+   const recovery=enabled&&action!=='diagnose'?(restored&&action==='run'?'resume':'save'):null
+   offer=[];restored=false
    job=action;fault='';stopping=false;active=null;view='queue';paused=false
    if(action==='run'){drops=0;rate=null;gameRate=null;games=selected;excluded=new Set()}
    log(demo?t.demoHint:t.loading)
    const events=new Channel()
    events.onmessage=update
    try{
-     const pending=invoke('execute',{action,minutes,events,session,token,remember,selection})
+     const pending=invoke('execute',{action,minutes,events,session,token,remember,selection,recovery})
      token=''
      await pending
      if((session==='new'||session==='qr')&&!stopping){session=remember?'rust':'memory';remember=false}
      if(stopping&&(session==='new'||session==='qr')){plan=null;games=[]}
+     if(stopping)offer=[]
      log(stopping?t.stopped:t.done)
    }catch(error){
+     offer=[]
      if(session==='qr'||session==='new'){games=[];plan=null}
      if(stopping)log(t.cancel)
      else if(!fault){fault=language==='fr'&&typeof error==='string'?error:t.failed;log(fault,true)}
    }finally{
      games=games.map(g=>g.status==='playing'?{...g,status:'stopped'}:g)
+     if(action==='run'&&recovery&&(fault||stopping))log(t.recoverHint)
      active=null;job='';stopping=false;qrReady=false;paused=false
    }
  }
@@ -147,11 +188,11 @@
     {:else if !job}
      <button disabled={session==='new'&&!token} on:click={()=>run('preview')} class:primary={!plan}><RefreshCw size={16}/>{plan?t.refresh:demo?t.demo:t.read}</button>
     {/if}
-    {#if job}
+    {#if job&&job!=='discard'}
      {#if active}<button disabled={stopping||skipping} on:click={skip}><SkipForward size={15}/>{t.skip}</button>{/if}
      <button class="stop" disabled={stopping} on:click={stop}><Square size={15}/>{t.stop}</button>
-    {:else if plan}
-     <button class="primary" disabled={!!fault||!selected.length} on:click={()=>run('run')}><Play size={16}/>{demo?t.runDemo:t.start}</button>
+    {:else if plan&&!job}
+     <button class="primary" disabled={!!fault||!selected.length} on:click={()=>run('run')}><Play size={16}/>{restored?t.resume:demo?t.runDemo:t.start}</button>
     {/if}
    </div>
  </section>
@@ -170,6 +211,8 @@
  </section>
  {#if current}
   <section class="now"><strong>{current.name}</strong> · {current.count} · {num(gameRate)} {t.unit} · {idle} s {t.idle}<progress max={minutes*60} value={idle}></progress></section>
+ {:else if restored&&!job}
+  <small role="status">{t.review}</small>
  {:else if paused||fault||job||demo}
   <small role="status">{fault||(paused?t.pause:demo?t.demoHint:qrReady?t.qrHint:t.loading)}</small>
  {/if}
@@ -183,8 +226,9 @@
      <label class="search"><Search size={16}/><input type="search" aria-label={t.search} placeholder={t.search} bind:value={query} on:input={()=>limit=100}/></label>
     {:else}<h2>{t[view]}</h2>{/if}
    </div>
-   {#if view==='queue'&&plan&&!job}
+   {#if view==='queue'&&plan&&!job&&!restored}
     <div class="tools">
+     {#if enabled&&offer.length&&!fault}<button class="primary" on:click={restoreQueue}>{t.offer} · {offer.length}</button>{/if}
      <select aria-label={t.sort} title={t.sort} bind:value={sort} on:change={()=>pin=null}>{#each ['few','most','smart'] as mode}<option value={mode}>{t[mode]}</option>{/each}</select>
      {#if filter!=='all'||query}<button disabled={!visible.length} on:click={()=>{const ids=new Set(visible.map(g=>g.id));excluded=new Set(games.filter(g=>!ids.has(g.id)).map(g=>g.id))}}>{t.select}</button>{/if}
      {#if excluded.size}<button on:click={()=>excluded=new Set()}>{t.reset}</button>{/if}
@@ -195,6 +239,13 @@
      <div class="facts">
       <label>{t.rotation}<select bind:value={minutes} disabled={!!job}>{#each [3,15,30,60,120,240] as n}<option value={n}>{n} min</option>{/each}</select></label>
       <label><input type="checkbox" disabled={!!job} bind:checked={pause}/>{t.pause}</label>
+      {#if canRecover}
+       <label><input type="checkbox" disabled={!!job} checked={enabled} on:change={toggleRecovery}/>{t.checkpoint}</label>
+       <small>{demo?t.checkpointDemo:t.checkpointInfo}</small>
+       {#if enabled}
+        <button disabled={!!job} on:click={()=>discard(false)}>{t.discard}</button>
+       {/if}
+      {/if}
       <button on:click={()=>history=[]}>{t.clear}</button>
       <small>Idle Master · 2.0.0-alpha.1</small>
      </div>
@@ -207,9 +258,9 @@
      <table><thead><tr><th>#</th><th>{t.game}</th><th>{t.state}</th><th>◇</th></tr></thead>
       <tbody>{#each visible.slice(0,limit) as g (g.id)}
        <tr class:live={active===g.id} class:muted={excluded.has(g.id)}>
-        <td>{#if !job}<button class="mini" aria-label={(excluded.has(g.id)?t.restore:t.exclude)+' '+g.name} title={excluded.has(g.id)?t.restore:t.exclude} on:click={()=>toggle(g.id)}>{excluded.has(g.id)?'+':'−'}</button>{:else}{ordered.indexOf(g)+1}{/if}</td>
+        <td>{#if !job&&!restored}<button class="mini" aria-label={(excluded.has(g.id)?t.restore:t.exclude)+' '+g.name} title={excluded.has(g.id)?t.restore:t.exclude} on:click={()=>toggle(g.id)}>{excluded.has(g.id)?'+':'−'}</button>{:else}{ordered.indexOf(g)+1}{/if}</td>
         <td>{g.name||'—'}<small>AppID {g.id} · {g.installed==null?'?':g.installed?t.installed:t.absent}</small></td>
-        <td>{#if !job&&!excluded.has(g.id)}<button class="mini" class:chosen={pin===g.id} title={t.first} aria-label={t.first+' '+g.name} on:click={()=>pin=pin===g.id?null:g.id}><ArrowUpToLine size={14}/></button>{/if}{excluded.has(g.id)?t.skipped:t[g.status||'pending']}</td><td>{g.count}</td>
+        <td>{#if !job&&!restored&&!excluded.has(g.id)}<button class="mini" class:chosen={pin===g.id} title={t.first} aria-label={t.first+' '+g.name} on:click={()=>pin=pin===g.id?null:g.id}><ArrowUpToLine size={14}/></button>{/if}{excluded.has(g.id)?t.skipped:t[g.status||'pending']}</td><td>{g.count}</td>
        </tr>
       {/each}</tbody>
      </table>

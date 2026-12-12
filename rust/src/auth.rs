@@ -30,6 +30,7 @@ pub fn obtain(source: Source) -> Result<Zeroizing<String>> {
 }
 
 pub use vault::{forget, save};
+pub(crate) use vault::{read_queue, write_queue};
 
 pub fn from_pipe(input: impl std::io::BufRead) -> Result<Zeroizing<String>> {
     use std::io::BufRead;
@@ -57,6 +58,25 @@ mod vault {
     use super::*;
     use keyring::{Entry, Error};
     const ERROR: &str = "System keyring unavailable or locked. Use a temporary session.";
+    fn queue_entry() -> Result<Entry> {
+        Entry::new("com.asalemo.idlemaster", "remaining-queue-v1").map_err(|_| ERROR)
+    }
+    pub fn read_queue() -> Result<Option<String>> {
+        match queue_entry()?.get_password() {
+            Ok(s) => Ok(Some(s)),
+            Err(Error::NoEntry) => Ok(None),
+            Err(_) => Err(ERROR),
+        }
+    }
+    pub fn write_queue(data: Option<&str>) -> Result<()> {
+        match data {
+            Some(s) => queue_entry()?.set_password(s).map_err(|_| ERROR),
+            None => match queue_entry()?.delete_credential() {
+                Ok(()) | Err(Error::NoEntry) => Ok(()),
+                Err(_) => Err(ERROR),
+            },
+        }
+    }
     fn entry() -> Result<Entry> {
         Entry::new("com.asalemo.idlemaster", "steam-community").map_err(|_| ERROR)
     }
@@ -149,6 +169,19 @@ mod vault {
         }
     }
 
+    pub fn read_queue() -> Result<Option<String>> {
+        Ok(
+            load_at(path(false)?.with_file_name("remaining-queue-v1.bin"), false)?
+                .map(|s| s.to_string()),
+        )
+    }
+    pub fn write_queue(data: Option<&str>) -> Result<()> {
+        let file = path(false)?.with_file_name("remaining-queue-v1.bin");
+        match data {
+            Some(s) => save_at(file, s),
+            None => forget_at(file),
+        }
+    }
     pub fn load(desktop: bool) -> Result<Option<Zeroizing<String>>> {
         load_at(path(desktop)?, desktop)
     }

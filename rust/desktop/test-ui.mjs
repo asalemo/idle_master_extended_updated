@@ -19,6 +19,8 @@ try {
         if(cmd==='stop'){finish(false);return}
         if(cmd==='confirm_qr'){approve(true);return}
         if(cmd==='clear_memory')return
+        window.lastRecovery=args.recovery
+        if(args.action==='discard'){window.discardSource=args.session;return}
         window.lastSource=args.session
         window.selection=args.selection;window.saved=args.remember
         window.hasToken=!!args.token
@@ -30,6 +32,7 @@ try {
         }
         if(args.action==='diagnose')send({type:'diagnosis',id:9876,detail:'missing',count:null})
         send({type:'plan',games:['Solar Drift','Skyline Valley','Paper Trails','Starlight Express','The Silent Islands','Northwind','Sunken Pier','Last Stop'].map((name,i)=>({id:3200+i,name,installed:i===7?null:i%2===0,count:2+i})),unknown:1,private:4,excluded:1,running:2})
+        if(args.action==='preview'&&args.recovery==='save')send({type:'recovery',ids:[3204,3200]})
         if(args.action==='run'){
           send({type:'started',id:args.selection[0][0],count:2})
           send({type:'reading',id:args.selection[0][0],count:1,rate:2,gameRate:2,drops:1,idle:60})
@@ -110,13 +113,37 @@ try {
   await click('Statistiques')
   await page.getByText(/Estimation indicative/).waitFor()
   await click('Réglages')
-  await page.getByRole('checkbox').uncheck()
+  await page.getByLabel('Suspendre si un autre jeu est détecté').uncheck()
+  const resumeSetting=page.getByLabel('Conserver la file en cas d’interruption')
+  assert.equal(await resumeSetting.isChecked(),false)
+  await resumeSetting.check()
+  await page.reload()
+  await click('Lire les badges')
+  await page.getByText('Solar Drift',{exact:false}).first().waitFor()
+  assert.equal(await page.evaluate(()=>window.lastRecovery),null)
+  await source.selectOption('demo')
+  await click('Simulation hors ligne')
+  await click('Restaurer la file')
+  assert.equal(await page.locator('tbody tr').count(),2)
+  assert.match(await page.locator('tbody tr').first().textContent(),/The Silent Islands/)
+  assert.equal(await page.locator('tr.live').count(),0)
+  await click('Reprendre')
+  await page.locator('tr.live').waitFor()
+  assert.deepEqual(await page.evaluate(()=>[window.lastRecovery,window.selection]),['resume',[[3204,3200],false]])
+  await click('Arrêter')
+  await page.getByRole('log').getByText(/Actualisez pour/).waitFor()
+  await click('Réglages')
+  await click('Effacer la file sauvegardée')
+  await page.getByRole('log').getByText(/File sauvegardée effacée/).waitFor()
+  assert.equal(await page.evaluate(()=>window.discardSource),'demo')
+  await resumeSetting.uncheck()
+  await page.waitForFunction(()=>JSON.parse(localStorage.preferences).saveDemo===false)
   for(const lang of ['en','de','it','pt','es','fr']){
     await page.locator('header>select').selectOption(lang)
     assert.equal(await page.locator('html').getAttribute('lang'),lang)
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   }
-  assert.deepEqual(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.preferences)).sort()),['language','minutes','pause','sort'])
+  assert.deepEqual(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.preferences)).sort()),['language','minutes','pause','saveDemo','saveSteam','sort'])
   assert.deepEqual(errors,[])
   console.log('Offline dashboard interactions passed')
 }finally{
