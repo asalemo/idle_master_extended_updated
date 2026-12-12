@@ -11,16 +11,22 @@ try {
   page.on('pageerror',e=>errors.push(e.message))
   page.setDefaultTimeout(5000)
   await page.addInitScript(()=>{
-    let finish
+    let finish, approve
     window.__TAURI_INTERNALS__={
       transformCallback:()=>1,unregisterCallback:()=>{},
       invoke:async (cmd,args)=>{
-        if(cmd==='stop'){finish();return}
+        if(cmd==='stop'){finish(false);return}
+        if(cmd==='confirm_qr'){approve(true);return}
         if(cmd==='clear_memory')return
         window.lastSource=args.session
         window.saved=args.remember
         window.hasToken=!!args.token
         const send=e=>args.events.onmessage(e)
+        if(args.session==='qr'){
+          if(args.token || args.action!=='preview')throw new Error('Bad QR request')
+          send({type:'qr_ready'})
+          if(!await new Promise(resolve=>{approve=finish=resolve})) throw new Error('Annulée')
+        }
         if(args.action==='diagnose')send({type:'diagnosis',id:9876,detail:'missing',count:null})
         send({type:'plan',games:['Solar Drift','Skyline Valley','Paper Trails','Starlight Express','The Silent Islands','Northwind','Sunken Pier','Last Stop'].map((name,i)=>({id:3200+i,name,count:2+i})),unknown:1,private:4,excluded:1,running:2})
         if(args.action==='run'){
@@ -69,6 +75,24 @@ try {
   await page.getByText('Solar Drift',{exact:false}).first().waitFor()
   assert.equal(await page.getByLabel('Session Steam').inputValue(),'rust')
   assert.equal(await page.evaluate(()=>window.saved),true)
+  const source=page.getByLabel('Session Steam')
+  await source.selectOption('qr')
+  assert.equal(await page.getByRole('checkbox').isChecked(),false)
+  await click('Ouvrir Steam')
+  await page.getByText('Validez sur votre téléphone').waitFor()
+  if(existsSync('../target'))await page.screenshot({path:'../target/ui-qr.png'})
+  await click('Arrêter')
+  await page.getByText('Connexion annulée').waitFor()
+  assert.equal(await page.locator('tbody tr').count(),0)
+  for(const remember of [false,true]){
+    await source.selectOption('qr')
+    if(remember)await page.getByRole('checkbox').check()
+    await click('Ouvrir Steam')
+    await click('Utiliser cette connexion')
+    await page.getByText('Solar Drift',{exact:false}).first().waitFor()
+    assert.equal(await source.inputValue(),remember?'rust':'memory')
+    assert.deepEqual(await page.evaluate(()=>[window.lastSource,window.saved,window.hasToken]),['qr',remember,false])
+  }
   assert.deepEqual(errors,[])
   console.log('Offline dashboard interactions passed')
 }finally{

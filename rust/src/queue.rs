@@ -103,7 +103,7 @@ fn event(data: serde_json::Value) {
 }
 pub fn report_error(error: &str) {
     let message = if error == "Saved Rust session unavailable." {
-        "Aucune session mémorisée. Choisissez Nouvelle session."
+        "Aucune session mémorisée. Choisissez QR code Steam ou Saisie manuelle."
     } else if error.contains("keyring") || error.contains("storage") {
         "Coffre système indisponible. Déverrouillez-le ou utilisez une session temporaire."
     } else if error.contains("privacy") {
@@ -131,7 +131,9 @@ pub fn start_with(
     minutes: u64,
     diagnose: bool,
 ) -> Result<()> {
-    let (web, items, _) = badges::scan_with(false, value, remember)?;
+    // Do not replace a saved session until the requested preview succeeds.
+    let pending = remember.then(|| value.clone());
+    let (web, items, _) = badges::scan_with(false, value, false)?;
     let private = privacy(&web)?;
     let mut unresolved = 0;
     let mut checked = 0;
@@ -203,6 +205,11 @@ pub fn start_with(
             println!(
                 "Preview only. First AppID {id}: list {n}, individual badge {current}. No game started."
             );
+        }
+        if let Some(value) = pending
+            && !STOP.load(Ordering::Relaxed)
+        {
+            crate::auth::save(&value)?;
         }
         return Ok(());
     }
