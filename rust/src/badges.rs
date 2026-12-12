@@ -276,6 +276,7 @@ pub fn scan_with(
     println!("Steam Community authenticated. First badge page readable.");
 
     let mut index = 1;
+    crate::queue::scan_progress(index, page.last);
     while !check_only && index < page.last {
         if crate::worker::STOP.load(std::sync::atomic::Ordering::Relaxed) {
             return Err("Stopped");
@@ -288,6 +289,7 @@ pub fn scan_with(
         let next = read(&client, id, &cookie, index)?;
         page.last = page.last.max(next.last);
         page.games.extend(next.games);
+        crate::queue::scan_progress(index, page.last);
     }
     Ok((Web { id, cookie, client }, page.games, index))
 }

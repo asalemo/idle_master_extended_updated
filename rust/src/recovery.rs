@@ -116,7 +116,7 @@ impl Store {
         }
         if ids.len() > LIMIT
             || ids.contains(&0)
-            || matches!(self, Self::Demo) && ids.iter().any(|id| !(101..=103).contains(id))
+            || matches!(self, Self::Demo) && ids.iter().any(|id| !matches!(*id,101..=103|107..=111))
         {
             return Err(ERROR);
         }
