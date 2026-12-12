@@ -203,22 +203,45 @@ impl Web {
             &self.cookie,
             format!("gamecards/{app}/?l=english"),
         )?;
-        let doc = Html::parse_document(&body);
-        let sel=Selector::parse(".badge_title_stats_content .progress_info_bold, .badge_title_stats .progress_info_bold").unwrap();
-        let mut reason = "missing";
-        for el in doc.select(&sel) {
-            let text = el.text().collect::<String>();
-            if let Some(count) = remaining(&text) {
-                return Ok((Some(count), "confirmed"));
-            }
-            reason = if text.trim().is_empty() {
-                "empty"
-            } else {
-                "format"
-            };
-        }
-        Ok((None, reason))
+        individual(&body)
     }
+}
+pub fn benchmark() -> Result<()> {
+    let mut total = 0u64;
+    let fixture = "<div class='badge_title_stats'><span class='progress_info_bold'>4 card drops remaining</span></div>";
+    individual(fixture)?;
+    println!("READY");
+    let mut line = String::new();
+    std::io::stdin().read_line(&mut line).map_err(|_| "stdin")?;
+    for _ in 0..100000 {
+        total += u64::from(
+            individual(std::hint::black_box(fixture))?
+                .0
+                .ok_or("missing")?,
+        );
+    }
+    println!("{total}");
+    Ok(())
+}
+fn individual(body: &str) -> Result<(Option<u32>, &'static str)> {
+    let doc = Html::parse_document(body);
+    static SELECTOR: std::sync::LazyLock<Selector> = std::sync::LazyLock::new(|| {
+        Selector::parse(".badge_title_stats_content .progress_info_bold, .badge_title_stats .progress_info_bold").unwrap()
+    });
+    let sel = &*SELECTOR;
+    let mut reason = "missing";
+    for el in doc.select(sel) {
+        let text = el.text().collect::<String>();
+        if let Some(count) = remaining(&text) {
+            return Ok((Some(count), "confirmed"));
+        }
+        reason = if text.trim().is_empty() {
+            "empty"
+        } else {
+            "format"
+        };
+    }
+    Ok((None, reason))
 }
 pub fn scan(
     check_only: bool,

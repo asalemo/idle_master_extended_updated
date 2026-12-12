@@ -96,6 +96,9 @@ fn parse(args: &[&str]) -> Result<Command> {
 
 fn run() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args == ["__bench"] {
+        return badges::benchmark();
+    }
     if args == ["simulate"] {
         return queue::simulate(true, 3, false);
     }
