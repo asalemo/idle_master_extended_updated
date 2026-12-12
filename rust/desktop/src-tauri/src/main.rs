@@ -1,4 +1,5 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
+mod preflight;
 mod qr;
 use serde_json::Value;
 use std::io::Write;
@@ -145,9 +146,7 @@ async fn execute(
         } else {
             None
         };
-        let mut program = std::env::current_exe().map_err(|_| "Chemin du moteur indisponible.")?;
-        program.set_file_name(format!("idle-master-cli{}", std::env::consts::EXE_SUFFIX));
-        let mut cmd = Command::new(program);
+        let mut cmd = Command::new(preflight::engine()?);
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -227,6 +226,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             execute,
+            preflight::check_files,
             skip,
             stop,
             clear_memory,

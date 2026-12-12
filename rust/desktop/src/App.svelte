@@ -1,8 +1,20 @@
 <script>
+ import { onMount } from 'svelte'
  import { Channel, invoke } from '@tauri-apps/api/core'
  import { Layers, Play, Square, RefreshCw, Search, Activity, ListOrdered, CircleCheck, CircleAlert, ArrowUpToLine, SkipForward, Settings, ChartColumn, Trash2 } from '@lucide/svelte'
  import { languages,texts } from './i18n.js'
  const windows=navigator.userAgent.includes('Windows')
+ let checking=true,missing=[]
+ async function checkFiles(manual=false){
+   checking=true
+   try{
+     missing=await invoke('check_files')
+     if(manual&&!missing.length)log(t.filesOk)
+   }catch{missing=['?']}
+   finally{checking=false}
+ }
+ onMount(()=>{void checkFiles()})
+ $: unavailable=checking||missing.length>0
  let saveDemo=false,saveSteam=false,offer=[],restored=false
  let language='fr',minutes=120,pause=true,sort='few'
  try{
@@ -122,7 +134,7 @@
    games=[...games]
  }
  async function run(action){
-   if(job)return
+   if(job||unavailable)return
    const selection=[selected.map(g=>g.id),pause]
    const recovery=enabled&&action!=='diagnose'?(restored&&action==='run'?'resume':'save'):null
    offer=[];restored=false
@@ -184,15 +196,15 @@
     <select bind:value={minutes} disabled={!!job} aria-label={t.rotation} title={t.rotation}>{#each [3,15,30,60,120,240] as n}<option value={n}>{n<60?n+' min':n/60+' h'}</option>{/each}</select>
     {#if session==='qr'}
      {#if qrReady}<button class="primary" disabled={stopping} on:click={confirmQr}>{t.confirm}</button>
-     {:else if !job}<button class="primary" on:click={()=>run('preview')}>{t.open}</button>{/if}
+     {:else if !job}<button class="primary" disabled={unavailable} on:click={()=>run('preview')}>{t.open}</button>{/if}
     {:else if !job}
-     <button disabled={session==='new'&&!token} on:click={()=>run('preview')} class:primary={!plan}><RefreshCw size={16}/>{plan?t.refresh:demo?t.demo:t.read}</button>
+     <button disabled={unavailable||(session==='new'&&!token)} on:click={()=>run('preview')} class:primary={!plan}><RefreshCw size={16}/>{plan?t.refresh:demo?t.demo:t.read}</button>
     {/if}
     {#if job&&job!=='discard'}
      {#if active}<button disabled={stopping||skipping} on:click={skip}><SkipForward size={15}/>{t.skip}</button>{/if}
      <button class="stop" disabled={stopping} on:click={stop}><Square size={15}/>{t.stop}</button>
     {:else if plan&&!job}
-     <button class="primary" disabled={!!fault||!selected.length} on:click={()=>run('run')}><Play size={16}/>{restored?t.resume:demo?t.runDemo:t.start}</button>
+     <button class="primary" disabled={unavailable||!!fault||!selected.length} on:click={()=>run('run')}><Play size={16}/>{restored?t.resume:demo?t.runDemo:t.start}</button>
     {/if}
    </div>
  </section>
@@ -209,7 +221,9 @@
    <div><small>{t.drops}</small><b>{num(drops)}</b></div>
    <div><small>{t.rate}</small><b>{num(rate)} <em>{t.unit}</em></b></div>
  </section>
- {#if current}
+ {#if missing.length}
+  <section class="fileWarning" role="alert"><span>{t.incomplete} {missing.join(', ')}</span><button disabled={checking||!!job} on:click={()=>checkFiles(true)}>{t.files}</button></section>
+ {:else if current}
   <section class="now"><strong>{current.name}</strong> · {current.count} · {num(gameRate)} {t.unit} · {idle} s {t.idle}<progress max={minutes*60} value={idle}></progress></section>
  {:else if restored&&!job}
   <small role="status">{t.review}</small>
@@ -247,7 +261,8 @@
        {/if}
       {/if}
       <button on:click={()=>history=[]}>{t.clear}</button>
-      <small>Idle Master · 2.0.0-alpha.1</small>
+      {#if !missing.length}<button disabled={checking||!!job} on:click={()=>checkFiles(true)}>{t.files}</button>{/if}
+      <small>Idle Master · 2.0.0-alpha.2</small>
      </div>
     {:else if view==='stats'}
      <div class="facts">{t.eta} · {rate>0&&drops>=3?num(total/rate)+' h':'—'}</div>
@@ -279,7 +294,7 @@
     <div>{t.active}<strong>{num(plan?.running)}</strong></div>
     <div>{t.hidden}<strong>{num(plan?.private)}</strong></div>
     <div>{t.unknown}<strong>{num(plan?.unknown)}</strong></div>
-    {#if !demo}<button disabled={!!job||!plan?.unknown} on:click={()=>run('diagnose')}>{t.check}</button>{/if}
+    {#if !demo}<button disabled={unavailable||!!job||!plan?.unknown} on:click={()=>run('diagnose')}>{t.check}</button>{/if}
    </div>
    <div class="scroll feed" role="log">
     {#each history as h}

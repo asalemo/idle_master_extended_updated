@@ -15,6 +15,7 @@ try {
     window.__TAURI_INTERNALS__={
       transformCallback:()=>1,unregisterCallback:()=>{},
       invoke:async (cmd,args)=>{
+        if(cmd==='check_files')return window.missing||[]
         if(cmd==='skip'){window.skipped=args.id;return}
         if(cmd==='stop'){finish(false);return}
         if(cmd==='confirm_qr'){approve(true);return}
@@ -144,6 +145,14 @@ try {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   }
   assert.deepEqual(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.preferences)).sort()),['language','minutes','pause','saveDemo','saveSteam','sort'])
+  await page.evaluate(()=>window.missing=['steam_api64.dll'])
+  await click('Vérifier les fichiers')
+  await page.getByRole('alert').getByText(/steam_api64.dll/).waitFor()
+  assert.ok(await page.getByRole('button',{name:'Actualiser'}).isDisabled())
+  await page.evaluate(()=>window.missing=[])
+  await click('Vérifier les fichiers')
+  await page.getByRole('alert').waitFor({state:'hidden'})
+  assert.ok(await page.getByRole('button',{name:'Actualiser'}).isEnabled())
   assert.deepEqual(errors,[])
   console.log('Offline dashboard interactions passed')
 }finally{
