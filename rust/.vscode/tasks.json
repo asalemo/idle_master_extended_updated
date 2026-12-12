@@ -1,0 +1,97 @@
+{
+    "version": "2.0.0",
+    "options": {
+        "cwd": "${workspaceFolder}"
+    },
+    "tasks": [
+        {
+            "label": "Rust: Build Windows x64",
+            "type": "process",
+            "command": "pwsh",
+            "args": [
+                "-NoProfile",
+                "-NonInteractive",
+                "-File",
+                "${workspaceFolder}/build-windows.ps1"
+            ],
+            "problemMatcher": [],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        },
+        {
+            "label": "Rust: Offline tests",
+            "type": "process",
+            "command": "cargo",
+            "args": [
+                "test",
+                "--locked"
+            ],
+            "problemMatcher": "$rustc",
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            }
+        },
+        {
+            "label": "Rust: Clippy",
+            "type": "process",
+            "command": "cargo",
+            "args": [
+                "clippy",
+                "--locked",
+                "--all-targets",
+                "--",
+                "-D",
+                "warnings"
+            ],
+            "problemMatcher": "$rustc"
+        },
+        {
+            "label": "Rust: Check formatting",
+            "type": "process",
+            "command": "cargo",
+            "args": [
+                "fmt",
+                "--",
+                "--check"
+            ],
+            "problemMatcher": "$rustc"
+        },
+        {
+            "label": "Steam: Check session",
+            "type": "process",
+            "command": "${workspaceFolder}/target/debug/idle-master-cli.exe",
+            "args": [
+                "check-steam",
+                "--desktop"
+            ],
+            "problemMatcher": [],
+            "dependsOn": "Rust: Build Windows x64"
+        },
+        {
+            "label": "Steam: Badge totals",
+            "type": "process",
+            "command": "${workspaceFolder}/target/debug/idle-master-cli.exe",
+            "args": [
+                "badges",
+                "--desktop",
+                "--summary"
+            ],
+            "problemMatcher": [],
+            "dependsOn": "Rust: Build Windows x64"
+        },
+        {
+            "label": "Steam: Queue preview",
+            "type": "process",
+            "command": "${workspaceFolder}/target/debug/idle-master-cli.exe",
+            "args": [
+                "queue",
+                "--desktop"
+            ],
+            "problemMatcher": [],
+            "dependsOn": "Rust: Build Windows x64"
+        }
+    ]
+}

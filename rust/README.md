@@ -15,6 +15,16 @@ cargo clippy --locked --all-targets -- -D warnings
 
 The script places the matching Steamworks DLL next to the executable. It only runs the help command.
 
+## VS Code on Windows
+
+Open the **rust** folder containing Cargo.toml and .vscode. Use PowerShell 7 (pwsh), the MSVC Rust toolchain, rustfmt and Clippy. Install the recommended extensions from the Extensions panel.
+
+- **Ctrl+Shift+B** builds the debug executable, copies the matching Steamworks DLL and runs the help command.
+- **F5** runs the selected CodeLLDB profile. Start with **CLI: Help (offline)**. Set a breakpoint with F9 on `match run()` in src/main.rs. F10 steps over a statement and F5 resumes.
+- **Tasks: Run Test Task** runs the offline Cargo suite. Individual tests are also available through rust-analyzer.
+- **Tasks: Run Task** offers Clippy, formatting checks and read-only Steam checks. Saving Rust files formats them and runs Clippy.
+- The three Steam profiles use the saved Idle Master Extended Windows session. They check authentication, aggregate badge totals or preview the queue. None starts a game. Select the offline profile again to avoid further network requests on F5. Do not share debugger variables or memory dumps from authenticated runs.
+
 ## Steam Community
 
 From the rust directory, use the following commands on Windows.
