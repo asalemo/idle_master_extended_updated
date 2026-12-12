@@ -1,0 +1,371 @@
+use crate::{
+    Result,
+    auth::Source,
+    badges::{self, Web},
+};
+use reqwest::{blocking::Client, redirect::Policy};
+use std::{collections::HashSet, io::Read, time::Duration};
+
+const PRIVACY: &str = "Steam privacy unavailable. Queue stopped without assuming games are public.";
+
+fn private_ids(body: &[u8]) -> Result<HashSet<u32>> {
+    let json: serde_json::Value = serde_json::from_slice(body).map_err(|_| PRIVACY)?;
+    let list = json
+        .pointer("/response/private_apps")
+        .and_then(|v| v.as_object())
+        .ok_or(PRIVACY)?;
+    if list.is_empty() {
+        return Ok(HashSet::new());
+    }
+    list.get("appids")
+        .and_then(|v| v.as_array())
+        .ok_or(PRIVACY)?
+        .iter()
+        .map(|v| {
+            v.as_u64()
+                .and_then(|n| u32::try_from(n).ok())
+                .filter(|n| *n > 0)
+                .ok_or(PRIVACY)
+        })
+        .collect()
+}
+
+fn privacy(web: &Web) -> Result<HashSet<u32>> {
+    let token = web
+        .cookie
+        .to_str()
+        .ok()
+        .and_then(|s| s.split_once("%7C%7C"))
+        .ok_or(PRIVACY)?
+        .1;
+    let client = Client::builder()
+        .redirect(Policy::none())
+        .timeout(Duration::from_secs(15))
+        .build()
+        .map_err(|_| PRIVACY)?;
+    let mut url = reqwest::Url::parse(
+        "https://api.steampowered.com/IAccountPrivateAppsService/GetPrivateAppList/v1/",
+    )
+    .unwrap();
+    url.query_pairs_mut().append_pair("access_token", token);
+    let response = client.get(url).send().map_err(|_| PRIVACY)?;
+    match response.status().as_u16() {
+        200 => (),
+        401 | 403 => return Err("Steam denied privacy access. Renew the Steam Community session."),
+        429 => return Err("Steam privacy rate limit reached. Try later."),
+        _ => return Err(PRIVACY),
+    }
+    let mut bytes = Vec::new();
+    response
+        .take(2_000_001)
+        .read_to_end(&mut bytes)
+        .map_err(|_| PRIVACY)?;
+    if bytes.len() > 2_000_000 {
+        return Err(PRIVACY);
+    }
+    private_ids(&bytes)
+}
+
+#[derive(Default)]
+struct Plan {
+    games: Vec<(u32, u32)>,
+    hidden: usize,
+    unknown: usize,
+}
+fn plan(items: impl Iterator<Item = (u32, Option<u32>)>, private: &HashSet<u32>) -> Plan {
+    let mut plan = Plan::default();
+    for (app, count) in items {
+        match count {
+            None => plan.unknown += 1,
+            Some(0) => (),
+            Some(_) if private.contains(&app) => plan.hidden += 1,
+            Some(n) => plan.games.push((app, n)),
+        }
+    }
+    plan.games.sort_unstable_by_key(|&(app, n)| (n, app));
+    plan
+}
+
+pub fn start(source: Source, live: bool, minutes: u64) -> Result<()> {
+    let (web, items, _) = badges::scan(false, source, false)?;
+    let private = privacy(&web)?;
+    let queue = plan(items.into_iter().map(|(id, b)| (id, b.remaining)), &private);
+    let total: u64 = queue.games.iter().map(|(_, n)| u64::from(*n)).sum();
+    println!(
+        "Queue: {} games, {total} drops. Private with drops skipped: {}. Unknown counters skipped: {}. Timeout: {minutes} min.",
+        queue.games.len(),
+        queue.hidden,
+        queue.unknown
+    );
+    if !live {
+        if let Some(&(id, n)) = queue.games.first() {
+            let current = web
+                .count(id)?
+                .ok_or("First individual counter unavailable")?;
+            println!(
+                "Preview only. First AppID {id}: list {n}, individual badge {current}. No game started."
+            );
+        }
+        return Ok(());
+    }
+    run(&web, queue, Duration::from_secs(minutes * 60))
+}
+
+use crate::worker::{STOP, Worker};
+use std::{sync::atomic::Ordering, time::Instant};
+
+trait Engine {
+    type Handle;
+    fn public(&self, id: u32) -> Result<bool>;
+    fn count(&self, id: u32) -> Result<Option<u32>>;
+    fn launch(&self, id: u32) -> Result<Option<Self::Handle>>;
+    fn wait(&self, handle: &mut Self::Handle, delay: Duration) -> Result<bool>;
+    fn now(&self) -> Duration;
+    fn cancelled(&self) -> bool {
+        false
+    }
+}
+
+struct Steam<'a>(&'a Web, Instant);
+impl Engine for Steam<'_> {
+    type Handle = Worker;
+    fn public(&self, id: u32) -> Result<bool> {
+        Ok(!privacy(self.0)?.contains(&id))
+    }
+    fn count(&self, id: u32) -> Result<Option<u32>> {
+        self.0.count(id)
+    }
+    fn launch(&self, id: u32) -> Result<Option<Worker>> {
+        Worker::open(id, self.0.id)
+    }
+    fn now(&self) -> Duration {
+        self.1.elapsed()
+    }
+    fn cancelled(&self) -> bool {
+        STOP.load(Ordering::Relaxed)
+    }
+    fn wait(&self, handle: &mut Worker, delay: Duration) -> Result<bool> {
+        let start = Instant::now();
+        while start.elapsed() < delay {
+            if !handle.active()? {
+                return Ok(false);
+            }
+            std::thread::sleep(Duration::from_millis(250));
+        }
+        handle.active()
+    }
+}
+
+fn run(web: &Web, queue: Plan, timeout: Duration) -> Result<()> {
+    ctrlc::set_handler(|| STOP.store(true, Ordering::Relaxed))
+        .map_err(|_| "Cannot install interrupt handler")?;
+    drive(&Steam(web, Instant::now()), queue, timeout)
+}
+
+// One pass only. Stalled games cannot cycle back into the queue until a new scan.
+fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
+    let interval = (timeout / 3).clamp(Duration::from_secs(30), Duration::from_secs(300));
+    let mut stalled = 0;
+    let mut finished = 0;
+    for (app, _) in queue.games {
+        if engine.cancelled() {
+            return Ok(());
+        }
+        let Some(mut cards) = engine.count(app)? else {
+            println!("AppID {app}: counter unavailable, skipped");
+            continue;
+        };
+        if cards == 0 {
+            continue;
+        }
+        if !engine.public(app)? {
+            println!("Skipped newly private game");
+            continue;
+        }
+        if engine.cancelled() {
+            return Ok(());
+        }
+        let Some(mut handle) = engine.launch(app)? else {
+            println!("AppID {app}: license unavailable, skipped");
+            continue;
+        };
+        println!("AppID {app}: started with {cards} remaining");
+        let mut changed = engine.now();
+        loop {
+            let elapsed = engine.now().saturating_sub(changed);
+            let delay = interval.min(timeout.saturating_sub(elapsed));
+            if !engine.wait(&mut handle, delay)? {
+                return Ok(());
+            }
+            if !engine.public(app)? {
+                println!("Game became private. Rotating.");
+                break;
+            }
+            let reading = engine.count(app)?;
+            if !engine.wait(&mut handle, Duration::ZERO)? {
+                return Ok(());
+            }
+            let Some(current) = reading else {
+                println!("AppID {app}: counter unavailable, rotating without marking stalled");
+                break;
+            };
+            let now = engine.now();
+            if current != cards {
+                println!(
+                    "AppID {app}: {cards} -> {current} after {} s",
+                    now.saturating_sub(changed).as_secs()
+                );
+                cards = current;
+                changed = now;
+            }
+            if cards == 0 {
+                finished += 1;
+                break;
+            }
+            let idle = now.saturating_sub(changed);
+            println!(
+                "AppID {app}: {cards} remaining, unchanged for {} / {} s",
+                idle.as_secs(),
+                timeout.as_secs()
+            );
+            if idle >= timeout {
+                stalled += 1;
+                println!("AppID {app}: stalled, rotating.");
+                break;
+            }
+        }
+        drop(handle);
+    }
+    println!("Queue finished. Completed: {finished}. Stalled: {stalled}.");
+    Ok(())
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        cell::{Cell, RefCell},
+        rc::Rc,
+    };
+    #[test]
+    fn privacy_requires_a_known_response() {
+        assert_eq!(
+            private_ids(br#"{"response":{"private_apps":{"appids":[42,42]}}}"#),
+            Ok(HashSet::from([42]))
+        );
+        assert!(
+            private_ids(br#"{"response":{"private_apps":{}}}"#)
+                .unwrap()
+                .is_empty()
+        );
+        for body in [
+            r#"{}"#,
+            r#"{"response":{}}"#,
+            r#"{"response":{"private_apps":{"appids":[0]}}}"#,
+            r#"{"response":{"private_apps":{"appids":["1"]}}}"#,
+        ] {
+            assert!(private_ids(body.as_bytes()).is_err())
+        }
+    }
+    #[test]
+    fn skip_hidden_unknown_and_completed() {
+        let queue = plan(
+            [
+                (1, Some(4)),
+                (2, Some(1)),
+                (3, Some(0)),
+                (4, None),
+                (5, Some(3)),
+            ]
+            .into_iter(),
+            &HashSet::from([1]),
+        );
+        assert_eq!((queue.hidden, queue.unknown), (1, 1));
+        assert_eq!(queue.games, [(2, 1), (5, 3)]);
+    }
+
+    struct Handle(Rc<Cell<bool>>);
+    impl Drop for Handle {
+        fn drop(&mut self) {
+            self.0.set(false)
+        }
+    }
+    #[derive(Default)]
+    struct Fake {
+        seconds: Cell<u64>,
+        running: Rc<Cell<bool>>,
+        starts: RefCell<Vec<(u32, u64)>>,
+        fail_privacy: bool,
+    }
+    impl Engine for Fake {
+        type Handle = Handle;
+        fn public(&self, id: u32) -> Result<bool> {
+            if self.fail_privacy && self.running.get() {
+                return Err(PRIVACY);
+            }
+            Ok(id != 9 && !(id == 8 && self.running.get()))
+        }
+        fn count(&self, id: u32) -> Result<Option<u32>> {
+            Ok(match id {
+                1 if self.seconds.get() >= 60 => Some(3),
+                2 if self.running.get() => Some(0),
+                3 if self.running.get() => None,
+                _ => Some(4),
+            })
+        }
+        fn launch(&self, id: u32) -> Result<Option<Handle>> {
+            assert!(!self.running.replace(true));
+            self.starts.borrow_mut().push((id, self.seconds.get()));
+            Ok(Some(Handle(self.running.clone())))
+        }
+        fn now(&self) -> Duration {
+            Duration::from_secs(self.seconds.get())
+        }
+        fn wait(&self, _: &mut Handle, d: Duration) -> Result<bool> {
+            self.seconds.set(self.seconds.get() + d.as_secs());
+            assert!(self.seconds.get() < 20000);
+            Ok(true)
+        }
+    }
+    fn games(ids: &[u32]) -> Plan {
+        Plan {
+            games: ids.iter().map(|&id| (id, 4)).collect(),
+            ..Plan::default()
+        }
+    }
+    #[test]
+    fn default_two_hour_rotation() {
+        let e = Fake::default();
+        drive(&e, games(&[4, 2]), Duration::from_secs(7200)).unwrap();
+        assert_eq!(*e.starts.borrow(), [(4, 0), (2, 7200)]);
+        assert!(!e.running.get());
+    }
+    #[test]
+    fn three_minutes_reset_on_drop_and_rotate_once() {
+        let e = Fake::default();
+        drive(&e, games(&[4, 1, 2]), Duration::from_secs(180)).unwrap();
+        assert_eq!(*e.starts.borrow(), [(4, 0), (1, 180), (2, 360)]);
+        assert_eq!(e.seconds.get(), 420);
+        let reset = Fake::default();
+        drive(&reset, games(&[1, 2]), Duration::from_secs(180)).unwrap();
+        assert_eq!(*reset.starts.borrow(), [(1, 0), (2, 240)]);
+    }
+    #[test]
+    fn changing_privacy_and_missing_counters() {
+        let e = Fake::default();
+        drive(&e, games(&[9, 8, 3, 2]), Duration::from_secs(180)).unwrap();
+        assert_eq!(*e.starts.borrow(), [(8, 0), (3, 60), (2, 120)]);
+    }
+    #[test]
+    fn privacy_failure_releases_worker_and_stops() {
+        let e = Fake {
+            fail_privacy: true,
+            ..Fake::default()
+        };
+        assert_eq!(
+            drive(&e, games(&[4, 2]), Duration::from_secs(180)),
+            Err(PRIVACY)
+        );
+        assert!(!e.running.get());
+        assert_eq!(e.starts.borrow().len(), 1);
+    }
+}

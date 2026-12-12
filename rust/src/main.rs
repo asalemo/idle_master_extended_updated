@@ -2,10 +2,12 @@ mod auth;
 use auth::Source;
 mod badges;
 mod game;
+mod queue;
+mod worker;
 use std::{process::ExitCode, time::Duration};
 
 type Result<T> = std::result::Result<T, &'static str>;
-const USAGE: &str = "idle-master-cli (check-steam | badges) [--desktop | --prompt] [--remember] [--summary] | forget | test-game <AppID> [seconds: 1..900, default 60]";
+const USAGE: &str = "idle-master-cli (check-steam | badges) [--desktop | --prompt] [--remember] [--summary] | queue [--desktop | --prompt] [--run] [--minutes 1..1440] | forget | test-game <AppID> [seconds: 1..900, default 60]";
 
 #[derive(Debug, PartialEq)]
 enum Command {
@@ -16,6 +18,7 @@ enum Command {
         remember: bool,
         summary: bool,
     },
+    Queue(Source, bool, u64),
     Forget,
     Test(u32, Duration),
 }
@@ -23,6 +26,29 @@ enum Command {
 fn parse(args: &[&str]) -> Result<Command> {
     match args {
         [] | ["--help" | "-h"] => Ok(Command::Help),
+        ["queue", flags @ ..] => {
+            let mut source = Source::Auto;
+            let mut live = false;
+            let mut minutes = None;
+            let mut it = flags.iter();
+            while let Some(&flag) = it.next() {
+                match flag {
+                    "--desktop" if source == Source::Auto => source = Source::Desktop,
+                    "--prompt" if source == Source::Auto => source = Source::Prompt,
+                    "--run" if !live => live = true,
+                    "--minutes" if minutes.is_none() => {
+                        minutes = Some(
+                            it.next()
+                                .and_then(|s| s.parse::<u64>().ok())
+                                .filter(|n| (1..=1440).contains(n))
+                                .ok_or(USAGE)?,
+                        )
+                    }
+                    _ => return Err(USAGE),
+                }
+            }
+            Ok(Command::Queue(source, live, minutes.unwrap_or(120)))
+        }
         ["forget"] => Ok(Command::Forget),
         [
             name @ ("check-steam" | "--check-steam" | "badges"),
@@ -68,6 +94,9 @@ fn parse(args: &[&str]) -> Result<Command> {
 
 fn run() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args == ["__queue-worker"] {
+        return worker::serve();
+    }
     match parse(&args.iter().map(String::as_str).collect::<Vec<_>>())? {
         Command::Help => println!("{USAGE}"),
         Command::Web {
@@ -76,6 +105,7 @@ fn run() -> Result<()> {
             remember,
             summary,
         } => badges::fetch(check, source, remember, summary)?,
+        Command::Queue(source, live, minutes) => queue::start(source, live, minutes)?,
         Command::Forget => {
             auth::forget()?;
             println!("Rust session cleared.");
@@ -134,4 +164,18 @@ fn remember_is_explicit() {
             summary: false
         })
     );
+}
+#[test]
+fn preview_by_default() {
+    assert_eq!(
+        parse(&["queue", "--desktop"]),
+        Ok(Command::Queue(Source::Desktop, false, 120))
+    );
+    assert_eq!(
+        parse(&["queue", "--run", "--minutes", "3"]),
+        Ok(Command::Queue(Source::Auto, true, 3))
+    );
+    for n in ["0", "1441", "-1", "bad"] {
+        assert!(parse(&["queue", "--minutes", n]).is_err());
+    }
 }
