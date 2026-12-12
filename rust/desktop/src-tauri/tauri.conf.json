@@ -1,6 +1,6 @@
 {
   "productName": "Idle Master Extended",
-  "version": "2.0.0-alpha.2",
+  "version": "2.0.0-beta.1",
   "identifier": "com.asalemo.idlemaster",
   "build": {
     "frontendDist": "../dist"
@@ -9,14 +9,14 @@
     "windows": [
       {
         "title": "Idle Master Extended",
-        "width": 1150,
-        "height": 770,
+        "width": 1200,
+        "height": 820,
         "minWidth": 780,
         "minHeight": 580
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.cloudflare.steamstatic.com"
     }
   },
   "bundle": {
