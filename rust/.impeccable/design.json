@@ -1,0 +1,281 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T09:39:03Z",
+  "title": "Design System: Idle Master",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "role": "canvas",
+        "displayName": "Canvas",
+        "canonical": "#13141e",
+        "tonalRamp": [
+          "oklch(15% 0.015 278)",
+          "oklch(26% 0.026 278)",
+          "oklch(38% 0.032 278)",
+          "oklch(50% 0.04 278)",
+          "oklch(62% 0.05 278)",
+          "oklch(74% 0.04 278)",
+          "oklch(86% 0.03 278)",
+          "oklch(95% 0.012 278)"
+        ]
+      },
+      "navigation": {
+        "role": "navigation",
+        "displayName": "Navigation",
+        "canonical": "#1c1d2b",
+        "tonalRamp": [
+          "oklch(15% 0.015 278)",
+          "oklch(26% 0.026 278)",
+          "oklch(38% 0.032 278)",
+          "oklch(50% 0.04 278)",
+          "oklch(62% 0.05 278)",
+          "oklch(74% 0.04 278)",
+          "oklch(86% 0.03 278)",
+          "oklch(95% 0.012 278)"
+        ]
+      },
+      "panel": {
+        "role": "panel",
+        "displayName": "Panel",
+        "canonical": "#191b29",
+        "tonalRamp": [
+          "oklch(15% 0.015 278)",
+          "oklch(26% 0.026 278)",
+          "oklch(38% 0.032 278)",
+          "oklch(50% 0.04 278)",
+          "oklch(62% 0.05 278)",
+          "oklch(74% 0.04 278)",
+          "oklch(86% 0.03 278)",
+          "oklch(95% 0.012 278)"
+        ]
+      },
+      "control": {
+        "role": "control",
+        "displayName": "Control",
+        "canonical": "#292b3e",
+        "tonalRamp": [
+          "oklch(15% 0.015 278)",
+          "oklch(26% 0.026 278)",
+          "oklch(38% 0.032 278)",
+          "oklch(50% 0.04 278)",
+          "oklch(62% 0.05 278)",
+          "oklch(74% 0.04 278)",
+          "oklch(86% 0.03 278)",
+          "oklch(95% 0.012 278)"
+        ]
+      },
+      "edge": {
+        "role": "edge",
+        "displayName": "Edge",
+        "canonical": "#333548",
+        "tonalRamp": [
+          "oklch(15% 0.015 278)",
+          "oklch(26% 0.026 278)",
+          "oklch(38% 0.032 278)",
+          "oklch(50% 0.04 278)",
+          "oklch(62% 0.05 278)",
+          "oklch(74% 0.04 278)",
+          "oklch(86% 0.03 278)",
+          "oklch(95% 0.012 278)"
+        ]
+      },
+      "ink": {
+        "role": "ink",
+        "displayName": "Ink",
+        "canonical": "#f7f6ff",
+        "tonalRamp": [
+          "oklch(15% 0.015 278)",
+          "oklch(26% 0.026 278)",
+          "oklch(38% 0.032 278)",
+          "oklch(50% 0.04 278)",
+          "oklch(62% 0.05 278)",
+          "oklch(74% 0.04 278)",
+          "oklch(86% 0.03 278)",
+          "oklch(95% 0.012 278)"
+        ]
+      },
+      "muted": {
+        "role": "muted",
+        "displayName": "Muted",
+        "canonical": "#b4b6cb",
+        "tonalRamp": [
+          "oklch(15% 0.015 278)",
+          "oklch(26% 0.026 278)",
+          "oklch(38% 0.032 278)",
+          "oklch(50% 0.04 278)",
+          "oklch(62% 0.05 278)",
+          "oklch(74% 0.04 278)",
+          "oklch(86% 0.03 278)",
+          "oklch(95% 0.012 278)"
+        ]
+      },
+      "selection": {
+        "role": "selection",
+        "displayName": "Selection",
+        "canonical": "#b8a5ff",
+        "tonalRamp": [
+          "oklch(15% 0.025 292)",
+          "oklch(26% 0.07 292)",
+          "oklch(38% 0.095 292)",
+          "oklch(50% 0.13 292)",
+          "oklch(62% 0.14 292)",
+          "oklch(74% 0.12 292)",
+          "oklch(86% 0.064 292)",
+          "oklch(95% 0.023 292)"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Primary",
+        "canonical": "#6646d5",
+        "tonalRamp": [
+          "oklch(15% 0.025 288)",
+          "oklch(26% 0.07 288)",
+          "oklch(38% 0.095 288)",
+          "oklch(50% 0.13 288)",
+          "oklch(62% 0.14 288)",
+          "oklch(74% 0.12 288)",
+          "oklch(86% 0.064 288)",
+          "oklch(95% 0.023 288)"
+        ]
+      },
+      "running": {
+        "role": "running",
+        "displayName": "Running",
+        "canonical": "#73e8b7",
+        "tonalRamp": [
+          "oklch(15% 0.025 165)",
+          "oklch(26% 0.07 165)",
+          "oklch(38% 0.095 165)",
+          "oklch(50% 0.13 165)",
+          "oklch(62% 0.14 165)",
+          "oklch(74% 0.12 165)",
+          "oklch(86% 0.064 165)",
+          "oklch(95% 0.023 165)"
+        ]
+      },
+      "warning": {
+        "role": "warning",
+        "displayName": "Warning",
+        "canonical": "#ffd29b",
+        "tonalRamp": [
+          "oklch(15% 0.025 67)",
+          "oklch(26% 0.07 67)",
+          "oklch(38% 0.095 67)",
+          "oklch(50% 0.13 67)",
+          "oklch(62% 0.14 67)",
+          "oklch(74% 0.12 67)",
+          "oklch(86% 0.064 67)",
+          "oklch(95% 0.023 67)"
+        ]
+      },
+      "white": {
+        "role": "white",
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0 278)",
+          "oklch(26% 0 278)",
+          "oklch(38% 0 278)",
+          "oklch(50% 0 278)",
+          "oklch(62% 0 278)",
+          "oklch(74% 0 278)",
+          "oklch(86% 0 278)",
+          "oklch(95% 0 278)"
+        ]
+      }
+    },
+    "shadows": [
+      {
+        "name": "footer",
+        "value": "0 -6px 18px #090a141a",
+        "purpose": "Keep controls distinct from the scrolling covers."
+      }
+    ],
+    "motion": [
+      {
+        "name": "cover",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "Lift the hovered cover only if motion is enabled."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "width-740",
+        "value": "740px"
+      },
+      {
+        "name": "width-995",
+        "value": "995px"
+      },
+      {
+        "name": "width-1100",
+        "value": "1100px"
+      },
+      {
+        "name": "width-1260",
+        "value": "1260px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Start",
+      "kind": "button",
+      "refersTo": "primary-button",
+      "description": "Start a reviewed queue.",
+      "html": "<button class=\"ds-start\">Start</button>",
+      "css": ".ds-start{background:#6646d5;color:#ffffff;border:1px solid #494967;border-radius:8px;font:600 15px system-ui;padding:8px 24px;min-height:44px;}.ds-start:hover{background:#7854f0}.ds-start:focus-visible{outline:2px solid #d6cbff;outline-offset:3px}.ds-start:active{filter:brightness(.92)}"
+    },
+    {
+      "name": "Stop",
+      "kind": "button",
+      "description": "Stop the current pass in place.",
+      "html": "<button class=\"ds-stop\">Stop</button>",
+      "css": ".ds-stop{background:#4a2d3e;color:#ffb6bc;border:1px solid #494967;border-radius:8px;font:600 15px system-ui;padding:8px 14px;min-height:44px;}.ds-stop:hover{background:#663448}.ds-stop:focus-visible{outline:2px solid #d6cbff;outline-offset:3px}.ds-stop:active{filter:brightness(.92)}"
+    },
+    {
+      "name": "Search",
+      "kind": "input",
+      "description": "Filter by name or AppID.",
+      "html": "<input class=\"ds-search\" aria-label=\"Name or AppID\" placeholder=\"Name or AppID\">",
+      "css": ".ds-search{background:#292b3e;color:#f7f6ff;border:1px solid #494967;border-radius:8px;font:600 15px system-ui;padding:8px 14px;min-height:44px;}.ds-search:hover{background:#333548}.ds-search:focus-visible{outline:2px solid #d6cbff;outline-offset:3px}.ds-search:active{filter:brightness(.92)}"
+    },
+    {
+      "name": "Current game",
+      "kind": "chip",
+      "description": "Pair running status with text.",
+      "html": "<button class=\"ds-now\">● Running · Solar Drift</button>",
+      "css": ".ds-now{background:#141523;color:#73e8b7;border:1px solid #494967;border-radius:8px;font:600 15px system-ui;padding:8px 14px;min-height:44px;}.ds-now:hover{background:#292b3e}.ds-now:focus-visible{outline:2px solid #d6cbff;outline-offset:3px}.ds-now:active{filter:brightness(.92)}"
+    },
+    {
+      "name": "Library",
+      "kind": "nav",
+      "description": "Identify the current section.",
+      "html": "<button aria-current=\"page\" class=\"ds-library\">Library</button>",
+      "css": ".ds-library{background:#1c1d2b;color:#c6b7ff;border:0;border-radius:0;font:600 15px system-ui;padding:8px 14px;min-height:44px;box-shadow:inset 0 -3px #b8a5ff}.ds-library:hover{background:#292b3e}.ds-library:focus-visible{outline:2px solid #d6cbff;outline-offset:3px}.ds-library:active{filter:brightness(.92)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The game stays in view",
+    "overview": "Someone returning after an hour needs to see the running game, the observed drops and any interruption. Keep this information anchored in the window while the user browses the collection or checks diagnostics.\n\nAn evening illustration introduces the offline option and the Steam sign-in choices. After sign-in, cover art carries the color and the game names provide the structure. Keep the controls quiet until an action is needed.",
+    "keyCharacteristics": [
+      "Portrait covers with a separate detail view.",
+      "Persistent session controls with a time scale and observed card count.",
+      "Diagnostics in the window, with explicit reasons for interruptions."
+    ],
+    "rules": [],
+    "dos": [
+      "Keep search and table headings visible when the collection scrolls.",
+      "Show an em dash for unknown numeric values and preserve zero as a valid count.",
+      "Pair colors with labels, icons or accessible names and keep a visible keyboard focus ring.",
+      "Explain that observed drops are estimates. Steam inventory confirms delivery."
+    ],
+    "donts": [
+      "Never automatically start activity after sign-in, inspection, restore or refresh.",
+      "Never expose session values or private titles in the library, artwork requests or diagnostics.",
+      "Never use a blocking dialog for a runtime error.",
+      "Avoid generic metric tiles and decorative charts. Start with the actual game."
+    ]
+  }
+}
