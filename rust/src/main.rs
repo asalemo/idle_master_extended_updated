@@ -99,8 +99,11 @@ fn run() -> Result<()> {
         return worker::serve();
     }
     if args.first().is_some_and(|s| s == "__desktop") {
-        let [_, action, delay] = args.as_slice() else {
-            return Err(USAGE);
+        let (action, delay, source) = match args.as_slice() {
+            [_, action, delay] => (action, delay, Source::Desktop),
+            [_, action, delay, s] if s == "desktop" => (action, delay, Source::Desktop),
+            [_, action, delay, s] if s == "rust" => (action, delay, Source::Saved),
+            _ => return Err(USAGE),
         };
         let minutes = delay
             .parse::<u64>()
@@ -111,12 +114,7 @@ fn run() -> Result<()> {
             return Err(USAGE);
         }
         queue::connect();
-        let result = queue::start(
-            Source::Desktop,
-            action == "run",
-            minutes,
-            action == "diagnose",
-        );
+        let result = queue::start(source, action == "run", minutes, action == "diagnose");
         if let Err(message) = result {
             queue::report_error(message)
         }

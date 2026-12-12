@@ -102,7 +102,9 @@ fn event(data: serde_json::Value) {
     }
 }
 pub fn report_error(error: &str) {
-    let message = if error.contains("privacy") {
+    let message = if error == "Saved Rust session unavailable." {
+        "Aucune session Rust mémorisée. Utilisez check-steam --prompt --remember en console."
+    } else if error.contains("privacy") {
         "Confidentialité indisponible. Vérifiez la connexion à Steam avant de relancer."
     } else if error.contains("previous game") {
         "Steam suit encore le jeu précédent. La file a été arrêtée."
@@ -113,7 +115,7 @@ pub fn report_error(error: &str) {
     } else if error == "Stopped" {
         return;
     } else {
-        "Vérifiez votre connexion et la session mémorisée dans Idle Master pour Windows."
+        "Vérifiez votre connexion et la session Steam sélectionnée."
     };
     event(json!({"type":"error","message":message}));
 }

@@ -2,6 +2,10 @@
   import { Channel, invoke } from '@tauri-apps/api/core'
   import { Layers, Play, Square, RefreshCw, Search, Activity, ListOrdered, ScanSearch, Clock3, CircleCheck, CircleAlert } from '@lucide/svelte'
 
+  let session='desktop'
+  function resetSession(){
+    plan=null;games=[];history=[];query='';fault='';active=null;idle=0;drops=0;rate=null;gameRate=null
+  }
   let plan = null, games = [], history = [], query = '', minutes = 120
   let job = '', stopping = false, fault = '', active = null, idle = 0
   let drops = 0, rate = null, gameRate = null
@@ -57,7 +61,7 @@
     const events=new Channel()
     events.onmessage=update
     try {
-      await invoke('execute',{action,minutes:minutes || 120,events})
+      await invoke('execute',{action,minutes:minutes || 120,events,session})
       log(stopping?'Arrêt demandé':action==='run'?'Passage terminé':'Analyse terminée')
     } catch(error) {
       if(!fault) {fault=String(error);log(fault,true)}
@@ -74,6 +78,12 @@
 
 <header>
   <div class="brand"><Layers size={24}/><strong>Idle Master</strong><span>Extended</span></div>
+  <label style="margin-left:auto;margin-right:12px">Session Steam
+    <select aria-label="Session Steam" bind:value={session} disabled={!!job} on:change={resetSession}>
+      <option value="desktop">Idle Master Windows</option>
+      <option value="rust">Rust</option>
+    </select>
+  </label>
   <div class="status" class:connected={plan && !fault}><i></i>{fault?'À vérifier': job ? (stopping?'Arrêt en cours…':job==='run'?'Session active':'Analyse en cours') : plan?'Steam vérifié':'En attente'}</div>
 </header>
 <main>
@@ -117,7 +127,7 @@
         {:else}
           <div class="empty"><Layers size={44} strokeWidth={1.4}/>
             <h3>{job?'Analyse en cours…':plan?'Aucun jeu à afficher':'Préparez votre file'}</h3>
-            <p>{query?'Modifiez votre recherche.':plan?'Seuls les jeux admissibles apparaissent ici.':'Cliquez sur « Lire les badges » pour utiliser la session mémorisée dans Idle Master pour Windows. Aucun jeu ne sera lancé.'}</p>
+            <p>{query?'Modifiez votre recherche.':plan?'Seuls les jeux admissibles apparaissent ici.':'Cliquez sur « Lire les badges » pour utiliser la session Steam sélectionnée. Aucun jeu ne sera lancé.'}</p>
           </div>
         {/if}
       </div>

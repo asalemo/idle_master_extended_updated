@@ -17,7 +17,7 @@ The script places the matching Steamworks DLL next to the executable. It only ru
 
 ## French desktop dashboard (Windows preview)
 
-Run `./build-desktop.ps1` from PowerShell 7 with Node.js 22.12+ and the Windows build prerequisites above. The build installs the locked frontend dependencies and places the dashboard, CLI and Steamworks DLL together in `target/debug`. Keep all three files together. The desktop preview requires WebView2 and an existing remembered session from Idle Master Extended for Windows.
+Run `./build-desktop.ps1` from PowerShell 7 with Node.js 22.12+ and the Windows build prerequisites above. The build installs the locked frontend dependencies and places the dashboard, CLI and Steamworks DLL together in `target/debug`. Keep all three files together. The desktop preview requires WebView2 on Windows. The session selector defaults to Idle Master Extended for Windows. To work independently of the C# app, use `cargo run --locked -- check-steam --prompt --remember` locally and select **Rust**. Switching sources clears the previous queue and statistics. The desktop never falls back to another source or opens a credential prompt. Secure persistence still requires Windows DPAPI. Linux and macOS desktop builds are not yet supported.
 
 Open `target/debug/idle-master-desktop.exe` and select **Lire les badges** to preview eligible games. **Vérifier les compteurs** checks non-private unknowns individually. **Démarrer** starts a fresh pass with the selected timeout, which may change visible Steam activity. **Arrêter** requests cancellation. A network request already in progress may take up to 20 seconds to finish. Closing the window also closes the engine control pipe.
 
