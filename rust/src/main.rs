@@ -9,7 +9,7 @@ mod worker;
 use std::{process::ExitCode, time::Duration};
 
 type Result<T> = std::result::Result<T, &'static str>;
-const USAGE: &str = "idle-master-cli (check-steam | badges) [--desktop | --prompt] [--remember] [--summary] | queue [--desktop | --prompt] [--run] [--minutes 1..1440] | diagnose [--desktop | --prompt] | forget | test-game <AppID> [seconds: 1..900, default 60]";
+const USAGE: &str = "idle-master-cli simulate | (check-steam | badges) [--desktop | --prompt] [--remember] [--summary] | queue [--desktop | --prompt] [--run] [--minutes 1..1440] | diagnose [--desktop | --prompt] | forget | test-game <AppID> [seconds: 1..900, default 60]";
 
 #[derive(Debug, PartialEq)]
 enum Command {
@@ -96,6 +96,9 @@ fn parse(args: &[&str]) -> Result<Command> {
 
 fn run() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args == ["simulate"] {
+        return queue::simulate(true, 3, false);
+    }
     if args == ["__queue-worker"] {
         return worker::serve();
     }
@@ -110,6 +113,10 @@ fn run() -> Result<()> {
             .ok_or(USAGE)?;
         if !matches!(action.as_str(), "preview" | "run" | "diagnose") {
             return Err(USAGE);
+        }
+        if source == "demo" {
+            queue::connect();
+            return queue::simulate(action == "run", minutes, true);
         }
         let input = match source.as_str() {
             "rust" => auth::obtain(Source::Saved),
