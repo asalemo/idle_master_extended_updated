@@ -16,7 +16,10 @@ try {
       transformCallback:()=>1,unregisterCallback:()=>{},
       invoke:async (cmd,args)=>{
         if(cmd==='stop'){finish();return}
+        if(cmd==='clear_memory')return
         window.lastSource=args.session
+        window.saved=args.remember
+        window.hasToken=!!args.token
         const send=e=>args.events.onmessage(e)
         if(args.action==='diagnose')send({type:'diagnosis',id:9876,detail:'missing',count:null})
         send({type:'plan',games:['Solar Drift','Skyline Valley','Paper Trails','Starlight Express','The Silent Islands','Northwind','Sunken Pier','Last Stop'].map((name,i)=>({id:3200+i,name,count:2+i})),unknown:1,private:4,excluded:1,running:2})
@@ -32,18 +35,22 @@ try {
   const click=name=>page.getByRole('button',{name}).click()
   await click('Lire les badges')
   await page.getByText('Solar Drift',{exact:false}).first().waitFor()
-  assert.equal(await page.evaluate(()=>window.lastSource),'desktop')
-  await page.getByLabel('Session Steam').selectOption('rust')
+  assert.equal(await page.evaluate(()=>window.lastSource),'rust')
+  await page.getByLabel('Session Steam').selectOption('new')
+  assert.ok(await page.getByRole('button',{name:'Lire les badges'}).isDisabled())
+  await page.getByLabel('steamLoginSecure').fill('synthetic')
   assert.equal(await page.locator('tbody tr').count(),0)
   assert.equal(await page.getByRole('button',{name:'Démarrer'}).count(),0)
   await click('Lire les badges')
   await page.getByText('Solar Drift',{exact:false}).first().waitFor()
-  assert.equal(await page.evaluate(()=>window.lastSource),'rust')
+  assert.equal(await page.getByLabel('Session Steam').inputValue(),'memory')
+  assert.deepEqual(await page.evaluate(()=>[window.lastSource,window.saved,window.hasToken]),['new',false,true])
   await page.getByRole('searchbox').fill('3201')
   assert.equal(await page.locator('tbody tr').count(),1)
   await page.getByRole('searchbox').fill('')
   await click('Vérifier les compteurs')
   await page.getByText(/9876/).waitFor()
+  assert.deepEqual(await page.evaluate(()=>[window.lastSource,window.hasToken]),['memory',false])
   await page.getByLabel('Délai de rotation').selectOption({label:'3 min'})
   await click('Démarrer')
   await page.locator('tr.live').waitFor()
@@ -55,6 +62,13 @@ try {
   }
   await click('Arrêter')
   await page.getByText('Arrêt demandé').waitFor()
+  await page.getByLabel('Session Steam').selectOption('new')
+  await page.getByLabel('steamLoginSecure').fill('synthetic')
+  await page.getByRole('checkbox').check()
+  await click('Lire les badges')
+  await page.getByText('Solar Drift',{exact:false}).first().waitFor()
+  assert.equal(await page.getByLabel('Session Steam').inputValue(),'rust')
+  assert.equal(await page.evaluate(()=>window.saved),true)
   assert.deepEqual(errors,[])
   console.log('Offline dashboard interactions passed')
 }finally{

@@ -1,0 +1,57 @@
+name: Rust desktop checks
+on:
+  push:
+    branches: [rewrite/rust]
+    paths: ['rust/**', '.github/workflows/rust-desktop.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libdbus-1-dev libssl-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - run: rustup default stable
+      - name: Check formatting
+        run: |
+          cargo fmt --all -- --check
+          cargo fmt --manifest-path desktop/src-tauri/Cargo.toml -- --check
+      - name: Compile desktop, CLI and Steamworks runtime
+        run: node build-native.mjs
+      - name: Run offline tests
+        run: |
+          cargo test --locked
+          cargo test --locked --manifest-path desktop/src-tauri/Cargo.toml
+      - name: Check Rust
+        run: |
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo clippy --locked --manifest-path desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
+      - name: Test UI with synthetic data
+        working-directory: rust/desktop
+        env:
+          BROWSER_CHANNEL: chrome
+        run: node test-ui.mjs

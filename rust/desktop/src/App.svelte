@@ -2,8 +2,11 @@
   import { Channel, invoke } from '@tauri-apps/api/core'
   import { Layers, Play, Square, RefreshCw, Search, Activity, ListOrdered, ScanSearch, Clock3, CircleCheck, CircleAlert } from '@lucide/svelte'
 
-  let session='desktop'
+  const windows=navigator.userAgent.includes('Windows')
+  let session='rust', token='', remember=false
   function resetSession(){
+    token='';remember=false
+    invoke('clear_memory').catch(()=>log('Réinitialisation impossible',true))
     plan=null;games=[];history=[];query='';fault='';active=null;idle=0;drops=0;rate=null;gameRate=null
   }
   let plan = null, games = [], history = [], query = '', minutes = 120
@@ -61,7 +64,11 @@
     const events=new Channel()
     events.onmessage=update
     try {
-      await invoke('execute',{action,minutes:minutes || 120,events,session})
+      const pending=invoke('execute',{action,minutes:minutes || 120,events,session,token,remember})
+      token=''
+      await pending
+      if(session==='new' && !stopping) {session=remember?'rust':'memory';remember=false}
+      if(stopping && session==='new'){plan=null;games=[]}
       log(stopping?'Arrêt demandé':action==='run'?'Passage terminé':'Analyse terminée')
     } catch(error) {
       if(!fault) {fault=String(error);log(fault,true)}
@@ -80,8 +87,10 @@
   <div class="brand"><Layers size={24}/><strong>Idle Master</strong><span>Extended</span></div>
   <label style="margin-left:auto;margin-right:12px">Session Steam
     <select aria-label="Session Steam" bind:value={session} disabled={!!job} on:change={resetSession}>
-      <option value="desktop">Idle Master Windows</option>
-      <option value="rust">Rust</option>
+      <option value="rust">Session mémorisée</option>
+      <option value="new">Nouvelle session</option>
+      {#if session==='memory'}<option value="memory">Session temporaire</option>{/if}
+      {#if windows}<option value="desktop">Ancienne version C#</option>{/if}
     </select>
   </label>
   <div class="status" class:connected={plan && !fault}><i></i>{fault?'À vérifier': job ? (stopping?'Arrêt en cours…':job==='run'?'Session active':'Analyse en cours') : plan?'Steam vérifié':'En attente'}</div>
@@ -95,7 +104,7 @@
           {#each [3,15,30,60,120,240] as n}<option value={n}>{n<60?n+' min':n/60+' h'}</option>{/each}
         </select>
       </label>
-      <button disabled={!!job} on:click={()=>run('preview')} class:primary={!plan}><RefreshCw size={16}/>{plan?'Actualiser':'Lire les badges'}</button>
+      <button disabled={!!job || (session==='new' && !token)} on:click={()=>run('preview')} class:primary={!plan}><RefreshCw size={16}/>{plan?'Actualiser':'Lire les badges'}</button>
       {#if job}
         <button class="stop" disabled={stopping} on:click={stop}><Square size={15}/>Arrêter</button>
       {:else if plan}
@@ -103,6 +112,15 @@
       {/if}
     </div>
   </section>
+  {#if session==='new'}
+    <section class="signin">
+      <label>steamLoginSecure
+        <input aria-label="steamLoginSecure" type="password" maxlength="16384" autocomplete="off" spellcheck="false" disabled={!!job} bind:value={token}/>
+      </label>
+      <label><input type="checkbox" disabled={!!job} bind:checked={remember}/>Mémoriser sur cet appareil</label>
+      <small>Session Steam Community de votre compte. Ne partagez jamais cette valeur. Le mot de passe Steam est inutile.</small>
+    </section>
+  {/if}
   <section class="metrics">
     <div><small>Cartes restantes</small><b>{num(plan?total:null)}</b></div>
     <div><small>Jeux sélectionnés</small><b>{num(plan?games.length:null)}</b></div>
@@ -127,7 +145,7 @@
         {:else}
           <div class="empty"><Layers size={44} strokeWidth={1.4}/>
             <h3>{job?'Analyse en cours…':plan?'Aucun jeu à afficher':'Préparez votre file'}</h3>
-            <p>{query?'Modifiez votre recherche.':plan?'Seuls les jeux admissibles apparaissent ici.':'Cliquez sur « Lire les badges » pour utiliser la session Steam sélectionnée. Aucun jeu ne sera lancé.'}</p>
+            <p>{query?'Modifiez votre recherche.':plan?'Seuls les jeux admissibles apparaissent ici.':'Choisissez « Nouvelle session » à la première utilisation. La lecture des badges ne lance aucun jeu.'}</p>
           </div>
         {/if}
       </div>

@@ -1,6 +1,5 @@
 use std::collections::BTreeSet;
 
-#[cfg(any(windows, test))]
 fn tracked(log: &str, alive: impl Fn(u32) -> bool) -> BTreeSet<u32> {
     let mut processes = BTreeSet::new();
     for line in log.lines() {
@@ -91,9 +90,51 @@ pub fn active() -> Option<BTreeSet<u32>> {
     }
     Some(ids)
 }
-#[cfg(not(windows))]
+#[cfg(unix)]
 pub fn active() -> Option<BTreeSet<u32>> {
-    None
+    use std::{
+        fs::File,
+        io::{Read, Seek, SeekFrom},
+        path::PathBuf,
+    };
+    let home = PathBuf::from(std::env::var_os("HOME")?);
+    #[cfg(target_os = "linux")]
+    let roots = [
+        ".local/share/Steam",
+        ".steam/steam",
+        ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+    ];
+    #[cfg(target_os = "macos")]
+    let roots = ["Library/Application Support/Steam"];
+    let mut ids = BTreeSet::new();
+    let mut found = false;
+    let mut paths = BTreeSet::new();
+    for root in roots {
+        let Ok(path) = home
+            .join(root)
+            .join("logs/gameprocess_log.txt")
+            .canonicalize()
+        else {
+            continue;
+        };
+        if !paths.insert(path.clone()) {
+            continue;
+        }
+        let mut file = File::open(path).ok()?;
+        let offset = file.metadata().ok()?.len().saturating_sub(2_000_000);
+        file.seek(SeekFrom::Start(offset)).ok()?;
+        let mut bytes = Vec::new();
+        file.take(2_000_000).read_to_end(&mut bytes).ok()?;
+        found = true;
+        ids.extend(tracked(&String::from_utf8_lossy(&bytes), |pid| {
+            // Signal zero checks liveness without delivering a signal.
+            pid > 0
+                && pid <= i32::MAX as u32
+                && (unsafe { libc::kill(pid as i32, 0) } == 0
+                    || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM))
+        }));
+    }
+    found.then_some(ids)
 }
 
 #[test]

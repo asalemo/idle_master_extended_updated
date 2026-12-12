@@ -103,7 +103,9 @@ fn event(data: serde_json::Value) {
 }
 pub fn report_error(error: &str) {
     let message = if error == "Saved Rust session unavailable." {
-        "Aucune session Rust mémorisée. Utilisez check-steam --prompt --remember en console."
+        "Aucune session mémorisée. Choisissez Nouvelle session."
+    } else if error.contains("keyring") || error.contains("storage") {
+        "Coffre système indisponible. Déverrouillez-le ou utilisez une session temporaire."
     } else if error.contains("privacy") {
         "Confidentialité indisponible. Vérifiez la connexion à Steam avant de relancer."
     } else if error.contains("previous game") {
@@ -120,7 +122,16 @@ pub fn report_error(error: &str) {
     event(json!({"type":"error","message":message}));
 }
 pub fn start(source: Source, live: bool, minutes: u64, diagnose: bool) -> Result<()> {
-    let (web, items, _) = badges::scan(false, source, false)?;
+    start_with(crate::auth::obtain(source)?, false, live, minutes, diagnose)
+}
+pub fn start_with(
+    value: zeroize::Zeroizing<String>,
+    remember: bool,
+    live: bool,
+    minutes: u64,
+    diagnose: bool,
+) -> Result<()> {
+    let (web, items, _) = badges::scan_with(false, value, remember)?;
     let private = privacy(&web)?;
     let mut unresolved = 0;
     let mut checked = 0;

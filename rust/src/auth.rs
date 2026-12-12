@@ -10,7 +10,9 @@ pub enum Source {
 }
 
 pub fn obtain(source: Source) -> Result<Zeroizing<String>> {
-    #[cfg(windows)]
+    if source == Source::Desktop && !cfg!(windows) {
+        return Err("Legacy sessions require Windows.");
+    }
     if source != Source::Prompt
         && let Some(value) = vault::load(source == Source::Desktop)?
     {
@@ -27,16 +29,53 @@ pub fn obtain(source: Source) -> Result<Zeroizing<String>> {
         .map_err(|_| "Interactive terminal required")
 }
 
-#[cfg(windows)]
 pub use vault::{forget, save};
 
-#[cfg(not(windows))]
-pub fn save(_: &str) -> Result<()> {
-    Err("Secure storage requires Windows")
+pub fn from_pipe(input: impl std::io::BufRead) -> Result<Zeroizing<String>> {
+    use std::io::BufRead;
+    let mut value = Zeroizing::new(String::new());
+    let error = "Invalid session input";
+    input.take(16385).read_line(&mut value).map_err(|_| error)?;
+    if value.pop() != Some('\n') || value.is_empty() || value.contains('\r') {
+        return Err(error);
+    }
+    Ok(value)
 }
-#[cfg(not(windows))]
-pub fn forget() -> Result<()> {
-    Err("Secure storage requires Windows")
+
+#[test]
+fn bounded_session_frame() {
+    let mut pipe = &b"example\nstop\n"[..];
+    assert_eq!(from_pipe(&mut pipe).unwrap().as_str(), "example");
+    assert_eq!(pipe, b"stop\n");
+    assert!(from_pipe(&b"partial"[..]).is_err());
+    assert!(from_pipe(&b"\n"[..]).is_err());
+    assert!(from_pipe(format!("{}\n", "x".repeat(16385)).as_bytes()).is_err());
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod vault {
+    use super::*;
+    use keyring::{Entry, Error};
+    const ERROR: &str = "System keyring unavailable or locked. Use a temporary session.";
+    fn entry() -> Result<Entry> {
+        Entry::new("com.asalemo.idlemaster", "steam-community").map_err(|_| ERROR)
+    }
+    pub fn load(_: bool) -> Result<Option<Zeroizing<String>>> {
+        match entry()?.get_password() {
+            Ok(value) => Ok(Some(Zeroizing::new(value))),
+            Err(Error::NoEntry) => Ok(None),
+            Err(_) => Err(ERROR),
+        }
+    }
+    pub fn save(value: &str) -> Result<()> {
+        entry()?.set_password(value).map_err(|_| ERROR)
+    }
+    pub fn forget() -> Result<()> {
+        match entry()?.delete_credential() {
+            Ok(()) | Err(Error::NoEntry) => Ok(()),
+            Err(_) => Err(ERROR),
+        }
+    }
 }
 
 #[cfg(windows)]

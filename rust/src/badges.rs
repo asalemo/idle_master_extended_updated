@@ -229,7 +229,13 @@ pub fn scan(
     source: crate::auth::Source,
     remember: bool,
 ) -> Result<(Web, BTreeMap<u32, Badge>, u32)> {
-    let value = crate::auth::obtain(source)?;
+    scan_with(check_only, crate::auth::obtain(source)?, remember)
+}
+pub fn scan_with(
+    check_only: bool,
+    value: zeroize::Zeroizing<String>,
+    remember: bool,
+) -> Result<(Web, BTreeMap<u32, Badge>, u32)> {
     let (id, cookie) = session(&value)?;
     let client = Client::builder()
         .redirect(Policy::custom(|attempt| {
@@ -245,7 +251,7 @@ pub fn scan(
     let mut page = read(&client, id, &cookie, 1)?;
     if remember {
         crate::auth::save(&value)?;
-        println!("Session saved for this Windows user.");
+        println!("Session saved for this system user.");
     }
     drop(value);
     println!("Steam Community authenticated. First badge page readable.");
