@@ -173,11 +173,53 @@ fn event(data: serde_json::Value) {
         println!("{data}")
     }
 }
+pub fn scan_progress(index: u32, pages: u32) {
+    event(json!({"type":"scan","index":index,"pages":pages}));
+}
+
+// Only an individually confirmed positive count belongs in the preview.
+fn reconcile(queue: &mut Plan, id: u32, current: Option<u32>) {
+    let Some(pos) = queue.games.iter().position(|g| g.0 == id) else {
+        return;
+    };
+    match current {
+        Some(0) => {
+            queue.games.remove(pos);
+        }
+        Some(n) => {
+            queue.games[pos].1 = n;
+            queue
+                .games
+                .sort_unstable_by_key(|&(app, count)| (count, app));
+        }
+        None => {
+            queue.unknown += 1;
+            queue.games.remove(pos);
+        }
+    }
+}
+
+#[test]
+fn first_badge_mismatch_does_not_invalidate_the_library() {
+    let mut p = plan(
+        [(7, Some(3)), (11, Some(4)), (12, Some(5))].into_iter(),
+        &HashSet::new(),
+    );
+    reconcile(&mut p, 7, Some(6));
+    assert_eq!(p.games, [(11, 4), (12, 5), (7, 6)]);
+    reconcile(&mut p, 11, None);
+    reconcile(&mut p, 12, Some(0));
+    assert_eq!(p.games, [(7, 6)]);
+    assert_eq!(p.unknown, 1);
+}
+
 pub fn retrying(seconds: u64) {
     event(json!({"type":"retry","seconds":seconds}));
 }
 pub fn report_error(error: &str) {
-    let code = if error.contains("recovery") {
+    let code = if error == "Saved Rust session unavailable." {
+        "noSession"
+    } else if error.contains("recovery") {
         "recoveryFailed"
     } else if error.contains("engine") {
         "lock"
@@ -281,6 +323,19 @@ pub fn start_with(
         .games
         .retain(|(id, _)| !active.as_ref().is_some_and(|a| a.contains(id)));
     let excluded = initial - queue.games.len();
+    if !live
+        && !diagnose
+        && let Some(&(id, n)) = queue.games.first()
+    {
+        let current = web.count(id)?;
+        println!(
+            "Preview only. First AppID {id}: list {n}, individual badge {current:?}. No game started."
+        );
+        if current != Some(n) {
+            reconcile(&mut queue, id, current);
+            event(json!({"type":"verified","id":id,"expected":n,"count":current}));
+        }
+    }
     let running = active.as_ref().map(|a| a.len());
     println!("Other active games: {running:?}. Already running candidates skipped: {excluded}.");
     if UI.load(Ordering::Relaxed) {
@@ -306,14 +361,6 @@ pub fn start_with(
         queue.unknown
     );
     if !live && !diagnose {
-        if let Some(&(id, n)) = queue.games.first() {
-            let current = web
-                .count(id)?
-                .ok_or("First individual counter unavailable")?;
-            println!(
-                "Preview only. First AppID {id}: list {n}, individual badge {current}. No game started."
-            );
-        }
         if let Some(value) = pending
             && !STOP.load(Ordering::Relaxed)
         {
@@ -630,6 +677,7 @@ impl Engine for Demo {
             101 => Some(4),
             102 => Some(5u32.saturating_sub(step as u32)),
             103 => Some(6),
+            107..=111 => Some((id - 101).saturating_sub((step / 3) as u32)),
             _ => None,
         })
     }
@@ -670,6 +718,11 @@ pub fn simulate(live: bool, minutes: u64, desktop: bool, mode: Mode) -> Result<(
             (104, Some(2)),
             (105, None),
             (106, Some(0)),
+            (107, Some(6)),
+            (108, Some(7)),
+            (109, Some(8)),
+            (110, Some(9)),
+            (111, Some(10)),
         ]
         .into_iter(),
         &HashSet::from([104]),
@@ -677,7 +730,23 @@ pub fn simulate(live: bool, minutes: u64, desktop: bool, mode: Mode) -> Result<(
     if let Some((ids, _)) = ORDER.get() {
         selected(&mut queue, ids);
     }
-    let games:Vec<_>=queue.games.iter().map(|&(id,count)|json!({"id":id,"count":count,"name":match id {101=>"Solar Drift",102=>"Skyline Valley",_=>"Paper Trails"},"installed":id==101})).collect();
+    let games: Vec<_> = queue
+        .games
+        .iter()
+        .map(|&(id, count)| {
+            let name = match id {
+                101 => "Solar Drift",
+                102 => "Skyline Valley",
+                103 => "Paper Trails",
+                107 => "Midnight Express",
+                108 => "Blue Hour",
+                109 => "Northwind",
+                110 => "The Silent Islands",
+                _ => "Last Light",
+            };
+            json!({"id":id,"count":count,"name":name,"installed":matches!(id,101|107|109|111)})
+        })
+        .collect();
     event(
         json!({"type":"plan","games":games,"private":queue.hidden,"unknown":queue.unknown,"running":0,"excluded":0}),
     );

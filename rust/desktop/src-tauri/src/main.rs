@@ -81,7 +81,7 @@ fn recovery_flag(
     match (source, action, choice) {
         ("rust" | "demo", "preview" | "run" | "discard", Some("save")) => Ok(Some("--recovery")),
         ("rust" | "demo", "run", Some("resume")) => Ok(Some("--resume")),
-        (_, "preview" | "run" | "diagnose", None) => Ok(None),
+        ("rust", "forget", None) | (_, "preview" | "run" | "diagnose", None) => Ok(None),
         _ => Err("Paramètres de reprise invalides."),
     }
 }
@@ -152,9 +152,13 @@ async fn execute(
             use std::os::windows::process::CommandExt;
             cmd.creation_flags(0x08000000);
         }
+        if action == "forget" {
+            cmd.arg("forget");
+        } else {
+            cmd.args(["__desktop", &action, &minutes.to_string(), source])
+                .args(flag);
+        }
         let mut child = cmd
-            .args(["__desktop", &action, &minutes.to_string(), source])
-            .args(flag)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -262,6 +266,10 @@ fn recovery_requires_explicit_saved_or_demo_scope() {
         );
         assert!(recovery_flag(src, "discard", None).is_err());
         assert!(recovery_flag(src, "preview", Some("resume")).is_err());
+    }
+    assert_eq!(recovery_flag("rust", "forget", None), Ok(None));
+    for src in ["remember", "desktop", "manual", "demo"] {
+        assert!(recovery_flag(src, "forget", None).is_err());
     }
     for src in ["remember", "desktop", "manual"] {
         assert!(recovery_flag(src, "run", Some("save")).is_err());
