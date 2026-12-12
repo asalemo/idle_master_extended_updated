@@ -167,11 +167,14 @@ fn read(client: &Client, id: u64, cookie: &HeaderValue, index: u32) -> Result<Pa
     parse(&body)
 }
 
-pub fn fetch(check_only: bool) -> Result<()> {
-    let (id, cookie) = session(
-        &rpassword::prompt_password("Steam Community steamLoginSecure (hidden, never saved): ")
-            .map_err(|_| "Interactive terminal required")?,
-    )?;
+pub fn fetch(
+    check_only: bool,
+    source: crate::auth::Source,
+    remember: bool,
+    summary: bool,
+) -> Result<()> {
+    let value = crate::auth::obtain(source)?;
+    let (id, cookie) = session(&value)?;
     let client = Client::builder()
         .redirect(Policy::custom(|attempt| {
             if attempt.previous().len() <= 2 && badge_redirect(attempt.url()) {
@@ -184,6 +187,11 @@ pub fn fetch(check_only: bool) -> Result<()> {
         .build()
         .map_err(|_| "Cannot initialize HTTPS")?;
     let mut page = read(&client, id, &cookie, 1)?;
+    if remember {
+        crate::auth::save(&value)?;
+        println!("Session saved for this Windows user.");
+    }
+    drop(value);
     println!("Steam Community authenticated. First badge page readable.");
     if check_only {
         return Ok(());
@@ -201,20 +209,29 @@ pub fn fetch(check_only: bool) -> Result<()> {
     }
     let mut total = 0u64;
     let mut unknown = 0;
+    let mut eligible = 0;
+    let games = page.games.len();
     for (app, game) in page.games {
         match game.remaining {
             Some(0) => continue,
             Some(n) => {
                 total += u64::from(n);
-                println!("{app}\t{n}\t{}", game.title)
+                eligible += 1;
+                if !summary {
+                    println!("{app}\t{n}\t{}", game.title)
+                }
             }
             None => {
                 unknown += 1;
-                println!("{app}\t?\t{}", game.title)
+                if !summary {
+                    println!("{app}\t?\t{}", game.title)
+                }
             }
         }
     }
-    println!("Confirmed remaining drops: {total}. Unknown counters: {unknown}.");
+    println!(
+        "Pages: {index}. Games: {games}. With drops: {eligible}. Confirmed remaining drops: {total}. Unknown counters: {unknown}."
+    );
     Ok(())
 }
 

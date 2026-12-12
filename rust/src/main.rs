@@ -1,24 +1,52 @@
+mod auth;
+use auth::Source;
 mod badges;
 mod game;
 use std::{process::ExitCode, time::Duration};
 
 type Result<T> = std::result::Result<T, &'static str>;
-const USAGE: &str =
-    "idle-master-cli check-steam | badges | test-game <AppID> [seconds: 1..900, default 60]";
+const USAGE: &str = "idle-master-cli (check-steam | badges) [--desktop | --prompt] [--remember] [--summary] | forget | test-game <AppID> [seconds: 1..900, default 60]";
 
 #[derive(Debug, PartialEq)]
 enum Command {
     Help,
-    Check,
-    Badges,
+    Web {
+        check: bool,
+        source: Source,
+        remember: bool,
+        summary: bool,
+    },
+    Forget,
     Test(u32, Duration),
 }
 
 fn parse(args: &[&str]) -> Result<Command> {
     match args {
         [] | ["--help" | "-h"] => Ok(Command::Help),
-        ["check-steam" | "--check-steam"] => Ok(Command::Check),
-        ["badges"] => Ok(Command::Badges),
+        ["forget"] => Ok(Command::Forget),
+        [
+            name @ ("check-steam" | "--check-steam" | "badges"),
+            flags @ ..,
+        ] => {
+            let mut source = Source::Auto;
+            let mut remember = false;
+            let mut summary = false;
+            for flag in flags {
+                match *flag {
+                    "--desktop" if source == Source::Auto => source = Source::Desktop,
+                    "--prompt" if source == Source::Auto => source = Source::Prompt,
+                    "--remember" if !remember => remember = true,
+                    "--summary" if !summary && *name == "badges" => summary = true,
+                    _ => return Err(USAGE),
+                }
+            }
+            Ok(Command::Web {
+                check: *name != "badges",
+                source,
+                remember,
+                summary,
+            })
+        }
         ["test-game", id, rest @ ..] if rest.len() <= 1 => {
             let id = id
                 .parse::<u32>()
@@ -42,8 +70,16 @@ fn run() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match parse(&args.iter().map(String::as_str).collect::<Vec<_>>())? {
         Command::Help => println!("{USAGE}"),
-        Command::Check => badges::fetch(true)?,
-        Command::Badges => badges::fetch(false)?,
+        Command::Web {
+            check,
+            source,
+            remember,
+            summary,
+        } => badges::fetch(check, source, remember, summary)?,
+        Command::Forget => {
+            auth::forget()?;
+            println!("Rust session cleared.");
+        }
         Command::Test(id, duration) => game::test(id, duration)?,
     }
     Ok(())
@@ -74,4 +110,28 @@ fn single_game_only() {
     ] {
         assert!(parse(args).is_err());
     }
+}
+
+#[test]
+fn remember_is_explicit() {
+    assert_eq!(
+        parse(&["badges", "--desktop", "--summary"]),
+        Ok(Command::Web {
+            check: false,
+            source: Source::Desktop,
+            remember: false,
+            summary: true
+        })
+    );
+    assert!(parse(&["badges", "--desktop", "--prompt"]).is_err());
+    assert!(parse(&["forget", "--desktop"]).is_err());
+    assert_eq!(
+        parse(&["check-steam", "--prompt", "--remember"]),
+        Ok(Command::Web {
+            check: true,
+            source: Source::Prompt,
+            remember: true,
+            summary: false
+        })
+    );
 }
