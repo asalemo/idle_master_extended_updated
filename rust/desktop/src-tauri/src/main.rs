@@ -1,4 +1,4 @@
-#![windows_subsystem = "windows"]
+#![cfg_attr(windows, windows_subsystem = "windows")]
 use serde_json::Value;
 use std::{
     io::{BufRead, BufReader},
@@ -24,10 +24,15 @@ fn stop(state: State<'_, Control>) {
 #[tauri::command]
 async fn execute(
     action: String,
+    session: String,
     minutes: u16,
     events: Channel<Value>,
     state: State<'_, Control>,
 ) -> Result<(), String> {
+    if !matches!(session.as_str(), "desktop" | "rust") {
+        return Err("Session inconnue.".into());
+    }
+    let source = session;
     if !matches!(action.as_str(), "preview" | "run" | "diagnose") || !(1..=1440).contains(&minutes)
     {
         return Err("Paramètres invalides.".into());
@@ -38,7 +43,7 @@ async fn execute(
             return Err("Une opération est déjà en cours.".into());
         }
         let mut program = std::env::current_exe().map_err(|_| "Chemin du moteur indisponible.")?;
-        program.set_file_name("idle-master-cli.exe");
+        program.set_file_name(format!("idle-master-cli{}", std::env::consts::EXE_SUFFIX));
         let mut cmd = Command::new(program);
         #[cfg(windows)]
         {
@@ -46,7 +51,7 @@ async fn execute(
             cmd.creation_flags(0x08000000);
         }
         let mut child = cmd
-            .args(["__desktop", &action, &minutes.to_string()])
+            .args(["__desktop", &action, &minutes.to_string(), &source])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())

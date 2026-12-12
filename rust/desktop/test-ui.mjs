@@ -16,6 +16,7 @@ try {
       transformCallback:()=>1,unregisterCallback:()=>{},
       invoke:async (cmd,args)=>{
         if(cmd==='stop'){finish();return}
+        window.lastSource=args.session
         const send=e=>args.events.onmessage(e)
         if(args.action==='diagnose')send({type:'diagnosis',id:9876,detail:'missing',count:null})
         send({type:'plan',games:['Solar Drift','Skyline Valley','Paper Trails','Starlight Express','The Silent Islands','Northwind','Sunken Pier','Last Stop'].map((name,i)=>({id:3200+i,name,count:2+i})),unknown:1,private:4,excluded:1,running:2})
@@ -31,12 +32,19 @@ try {
   const click=name=>page.getByRole('button',{name}).click()
   await click('Lire les badges')
   await page.getByText('Solar Drift',{exact:false}).first().waitFor()
+  assert.equal(await page.evaluate(()=>window.lastSource),'desktop')
+  await page.getByLabel('Session Steam').selectOption('rust')
+  assert.equal(await page.locator('tbody tr').count(),0)
+  assert.equal(await page.getByRole('button',{name:'Démarrer'}).count(),0)
+  await click('Lire les badges')
+  await page.getByText('Solar Drift',{exact:false}).first().waitFor()
+  assert.equal(await page.evaluate(()=>window.lastSource),'rust')
   await page.getByRole('searchbox').fill('3201')
   assert.equal(await page.locator('tbody tr').count(),1)
   await page.getByRole('searchbox').fill('')
   await click('Vérifier les compteurs')
   await page.getByText(/9876/).waitFor()
-  await page.locator('select').selectOption({label:'3 min'})
+  await page.getByLabel('Délai de rotation').selectOption({label:'3 min'})
   await click('Démarrer')
   await page.locator('tr.live').waitFor()
   assert.equal(await page.locator('tr.live td:last-child').textContent(),'1')

@@ -4,6 +4,7 @@ use zeroize::Zeroizing;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Source {
     Auto,
+    Saved,
     Desktop,
     Prompt,
 }
@@ -14,6 +15,9 @@ pub fn obtain(source: Source) -> Result<Zeroizing<String>> {
         && let Some(value) = vault::load(source == Source::Desktop)?
     {
         return Ok(value);
+    }
+    if source == Source::Saved {
+        return Err("Saved Rust session unavailable.");
     }
     if source == Source::Desktop {
         return Err("Idle Master desktop session unavailable. Use --prompt.");
