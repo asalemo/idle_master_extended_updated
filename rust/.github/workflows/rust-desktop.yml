@@ -1,0 +1,97 @@
+name: Rust desktop checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y desktop-file-utils libdbus-1-dev libssl-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Install WiX in the build output directory
+        if: runner.os == 'Windows'
+        run: dotnet tool install wix --version 5.0.2 --tool-path target/wix --add-source https://api.nuget.org/v3/index.json
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - run: rustup default stable
+      - name: Check installer versions and signing requirements
+        run: node packaging/test.mjs
+      - name: Check formatting
+        run: |
+          cargo fmt --all -- --check
+          cargo fmt --manifest-path desktop/src-tauri/Cargo.toml -- --check
+      - name: Build, extract and test the desktop package with synthetic data
+        env:
+          BROWSER_CHANNEL: chrome
+        run: node build-native.mjs --release --verify --installer
+      - name: Test large libraries
+        env:
+          BROWSER_CHANNEL: chrome
+          BENCH_RUNS: '1'
+        run: node benchmark-library.mjs
+        working-directory: desktop
+      - name: Run offline tests
+        run: |
+          cargo test --locked
+          cargo test --locked --manifest-path desktop/src-tauri/Cargo.toml
+      - name: Check Rust
+        run: |
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo clippy --locked --manifest-path desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
+      - name: Save tested portable and native packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: IdleMaster-native-${{ matrix.os }}
+          path: target/IdleMaster-*
+          if-no-files-found: error
+          retention-days: 14
+
+  assemble:
+    needs: native
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: IdleMaster-native-*
+          path: artifacts
+          merge-multiple: true
+      - name: Verify the release set
+        run: |
+          node packaging/assemble.mjs artifacts ready
+          cd ready
+          sha256sum --check SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IdleMaster-release
+          path: ready/*
+          if-no-files-found: error
+          retention-days: 14

@@ -1,25 +1,29 @@
-# Idle Master Rust 2.0.0-beta.2
+# Idle Master Rust 2.0.0-rc.1
 
-[First run](GUIDE.md#english) · [Guide en français](GUIDE.md#français) · [Performance and stability](BENCHMARK.md)
+[Download RC1](https://github.com/asalemo/idle-master-rust/releases/tag/v2.0.0-rc.1) · [First run](GUIDE.md#english) · [Français](README.fr.md) · [Release notes](RELEASE.md) · [Performance](BENCHMARK.md)
 
 Idle Master displays the Steam games with card drops left. Pick a cover, check the badge count and review the queue. The bar at the bottom follows the running game while you browse. It shows estimated drops and how long the count has stayed unchanged. **Diagnostics** explains interruptions. Steam alone determines card awards.
 
-## Try the beta
+## Try the release candidate
 
-1. Download the matching artifact from a successful [Rust desktop checks run](https://github.com/asalemo/idle_master_extended_updated/actions/workflows/rust-desktop.yml?query=branch%3Arewrite%2Frust). GitHub retains the builds for 14 days. Choose the installer or extract the inner ZIP or tar.gz into a new folder. The SHA-256 file checks copy integrity.
-2. Choose the Windows x64 MSI, Apple Silicon DMG or Ubuntu 24.04 x64 DEB. To run the portable version, open `idle-master-desktop.exe` on Windows, `Idle Master.app` on macOS or `./idle-master-desktop` on Linux. See [installation and platform notes](GUIDE.md#installation).
+1. On the [release page](https://github.com/asalemo/idle-master-rust/releases/tag/v2.0.0-rc.1), choose the installer or portable package for your system. Verify its SHA-256 against `SHA256SUMS.txt`. Extract portable packages into a new folder.
+2. Choose the Windows x64 MSI, Apple Silicon DMG or Ubuntu 24.04 x64 DEB. To run the portable version, open `idle-master-desktop.exe` on Windows, `Idle Master.app` on macOS or `./idle-master-desktop` on Linux. See [installation and platform notes](GUIDE.md#english).
 3. Choose **Try without an account**. Set **3 min**, then choose **Simulate** to watch the offline rotation. The eight covers in simulation are original illustrations for fictional games. Reset the delay to **2 h** before normal use.
 4. Sign in only when ready for a live check. **Select only this game** and review the selection before **Start**. Browsing and reading badges start no game. Steam artwork requests use public AppIDs with credentials omitted. Disable them in Settings before connecting if preferred.
 
-The desktop supports French, English, German, Italian, Spanish, Portuguese, Simplified Chinese, Japanese, Korean and Russian. Switch languages in Settings. Libraries show up to 100 covers per page. Selection and search include all pages. Rust runs independently of the older C# version. Windows and Linux builds are unsigned. The macOS application has an ad hoc signature and is not notarized. The beta requires testing on a live account before general release.
+The desktop supports French, English, German, Italian, Spanish, Portuguese, Simplified Chinese, Japanese, Korean and Russian. Switch languages in Settings. Libraries show up to 100 covers per page. Selection and search include all pages. Rust runs independently of the older C# version. Windows and Linux builds are unsigned. The macOS application has an ad hoc signature and is not notarized. A live account test is still required before a stable release.
 
-**Settings → Updates** checks the latest stable Rust release for the current system on GitHub. Automatic checks are opt-in, run at most once after a successful badge preview per app launch and never start in simulation. The update client sends no Steam data. This beta offers manual downloads only.
+**Settings → Updates** checks the latest stable Rust release for the current system on GitHub. Automatic checks are opt-in, run at most once after a successful badge preview per app launch and never start in simulation. The update client sends no Steam data. This release candidate offers manual downloads only.
+
+## Project and credits
+
+Idle Master Rust is an independent Rust and Tauri rewrite inspired by [Idle Master Extended by Jonas Nilson](https://github.com/jonas-med-ett-s/idle_master_extended) and [Idle Master by jshackles](https://github.com/jshackles/idle_master). Development began on the [Windows fork](https://github.com/asalemo/idle_master_extended_updated/tree/rewrite/rust). This project keeps its [GPL version 2 license](LICENSE). The Steamworks runtime is supplied by Valve under separate terms. The downloads include third-party notices. The project is unaffiliated with Valve.
 
 ## Build and verify
 
 From this directory with the [native prerequisites](#standalone-desktop-preview), run `node build-native.mjs --release --verify`. This compiles both programs, checks synthetic queue recovery, packs and extracts the archive, and replays the extracted CLI's simulation in a headless browser. Install Edge or set `BROWSER_CHANNEL=chrome` for Chrome. The test intercepts network requests and substitutes the Tauri bridge. It does not automate the native Steam sign-in window. Use `idle-master-cli simulate` for a terminal simulation.
 
-Add `--installer` to create and inspect the native package. For Windows packaging, install the WiX build tool locally with `dotnet tool install wix --version 5.0.2 --tool-path target/wix`. Linux packaging uses dpkg-deb and desktop-file-utils. macOS packaging uses hdiutil and codesign. Run `node packaging/test.mjs` to check version consistency and the signing safeguards from a source checkout. Both portable and native packages include the offline guide. The [distribution notes](https://github.com/asalemo/idle_master_extended_updated/blob/rewrite/rust/rust/packaging/README.md) cover trusted builds.
+Add `--installer` to create and inspect the native package. For Windows packaging, install the WiX build tool locally with `dotnet tool install wix --version 5.0.2 --tool-path target/wix --add-source https://api.nuget.org/v3/index.json`. Linux packaging uses dpkg-deb and desktop-file-utils. macOS packaging uses hdiutil and codesign. Run `node packaging/test.mjs` to check version consistency and the signing safeguards from a source checkout. Both portable and native packages include the offline guide. The [distribution notes](https://github.com/asalemo/idle-master-rust/blob/main/packaging/README.md) cover trusted builds.
 
 ## Optional queue recovery
 
@@ -29,7 +33,7 @@ Simulation has an independent setting and writes only synthetic IDs, a zero acco
 
 ## Windows x64
 
-Use stable Rust (MSVC), Visual Studio C++ build tools and PowerShell. From the rust directory run
+Use stable Rust (MSVC), Visual Studio C++ build tools and PowerShell. From the repository root run
 
 ```powershell
 cargo test --locked
@@ -42,13 +46,13 @@ The script places the matching Steamworks DLL next to the executable. It only ru
 
 ## Standalone desktop preview
 
-Build on the target OS with stable Rust, Node.js 22.12+ and npm. No C# application or .NET runtime is required. Run `node build-native.mjs` from the rust folder. This creates a development build under `target/native`. Keep the desktop executable, CLI and Steamworks library together. Use a graphical session with the Steam desktop client running under the same account for live tests.
+Build on the target OS with stable Rust, Node.js 22.12+ and npm. No C# application or .NET runtime is required. Run `node build-native.mjs` from the repository root. This creates a development build under `target/native`. Keep the desktop executable, CLI and Steamworks library together. Use a graphical session with the Steam desktop client running under the same account for live tests.
 
 | Target | Build prerequisites | Optional saved session |
 | --- | --- | --- |
 | Windows x64 | MSVC, Windows SDK, WebView2 | DPAPI |
 | macOS | Xcode command line tools | Keychain |
-| Linux x64 | See the Ubuntu 24.04 dependencies in [the native workflow](../.github/workflows/rust-desktop.yml) | Secret Service over the session bus |
+| Linux x64 | See the Ubuntu 24.04 dependencies in [the native workflow](https://github.com/asalemo/idle-master-rust/blob/main/.github/workflows/rust-desktop.yml) | Secret Service over the session bus |
 
 Launch `idle-master-desktop` (with the .exe suffix on Windows). Native build tests do not establish that Steam will award cards or that a specific account works on every system.
 
@@ -72,7 +76,7 @@ Use **Settings → Forget session** or `cargo run --locked -- forget` to remove 
 
 ## VS Code on Windows
 
-Open the **rust** folder containing Cargo.toml and .vscode. Use PowerShell 7 (pwsh), the MSVC Rust toolchain, rustfmt and Clippy. Install the recommended extensions from the Extensions panel.
+Open the project folder containing Cargo.toml and .vscode. Use PowerShell 7 (pwsh), the MSVC Rust toolchain, rustfmt and Clippy. Install the recommended extensions from the Extensions panel.
 
 - **Ctrl+Shift+B** builds the debug executable, copies the matching Steamworks DLL and runs the help command.
 - **F5** runs the selected CodeLLDB profile. Start with **CLI: Help (offline)**. Set a breakpoint with F9 on `match run()` in src/main.rs. F10 steps over a statement and F5 resumes.
@@ -82,7 +86,7 @@ Open the **rust** folder containing Cargo.toml and .vscode. Use PowerShell 7 (pw
 
 ## Steam Community
 
-From the rust directory, use the following commands on Windows.
+From the repository root, use the following commands on Windows.
 
 ```powershell
 # Validate the existing Idle Master Windows session without copying it to disk

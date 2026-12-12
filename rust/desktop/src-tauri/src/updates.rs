@@ -1,4 +1,4 @@
-//! Stable releases from this fork only. No account data or Steam client is involved.
+//! Stable releases from the project repository only. No account data or Steam client is involved.
 use crate::qr::main_only;
 use reqwest::{Client, Url, redirect::Policy};
 use semver::Version;
@@ -6,9 +6,8 @@ use serde_json::{Value, json};
 use std::time::Duration;
 use tauri::WebviewWindow;
 
-const API: &str =
-    "https://api.github.com/repos/asalemo/idle_master_extended_updated/releases/latest";
-const REPO: &str = "https://github.com/asalemo/idle_master_extended_updated";
+const API: &str = "https://api.github.com/repos/asalemo/idle-master-rust/releases/latest";
+const REPO: &str = "https://github.com/asalemo/idle-master-rust";
 const CURRENT: &str = env!("CARGO_PKG_VERSION");
 type Result<T> = std::result::Result<T, ()>;
 
@@ -108,7 +107,11 @@ fn client() -> Result<Client> {
         .map_err(|_| ())
 }
 
-async fn get(c: &Client, url: &str, max: usize, seconds: u64) -> Result<Vec<u8>> {
+fn missing_stable(url: &str, status: reqwest::StatusCode) -> bool {
+    url == API && status == reqwest::StatusCode::NOT_FOUND
+}
+
+async fn get(c: &Client, url: &str, max: usize, seconds: u64) -> Result<Option<Vec<u8>>> {
     if !allowed(&Url::parse(url).map_err(|_| ())?) {
         return Err(());
     }
@@ -118,6 +121,10 @@ async fn get(c: &Client, url: &str, max: usize, seconds: u64) -> Result<Vec<u8>>
         .send()
         .await
         .map_err(|_| ())?;
+    // A project with only prereleases has no latest stable release yet.
+    if missing_stable(url, res.status()) {
+        return Ok(None);
+    }
     if res.status() != reqwest::StatusCode::OK
         || res.content_length().is_some_and(|n| n > max as u64)
     {
@@ -130,11 +137,13 @@ async fn get(c: &Client, url: &str, max: usize, seconds: u64) -> Result<Vec<u8>>
         }
         data.extend_from_slice(&chunk);
     }
-    Ok(data)
+    Ok(Some(data))
 }
 
 async fn latest(c: &Client) -> Result<Option<Release>> {
-    let data = get(c, API, 1024 * 1024, 12).await?;
+    let Some(data) = get(c, API, 1024 * 1024, 12).await? else {
+        return Ok(None);
+    };
     select(
         &serde_json::from_slice(&data).map_err(|_| ())?,
         CURRENT,
@@ -177,7 +186,7 @@ pub async fn check_update(window: WebviewWindow) -> Result<Option<Value>> {
 #[tauri::command]
 pub fn open_releases(window: WebviewWindow) -> Result<()> {
     main_only(&window).map_err(|_| ())?;
-    tauri_plugin_opener::open_url(format!("{REPO}/releases/latest"), None::<&str>).map_err(|_| ())
+    tauri_plugin_opener::open_url(format!("{REPO}/releases"), None::<&str>).map_err(|_| ())
 }
 
 #[cfg(any(windows, target_os = "macos"))]
@@ -206,7 +215,8 @@ mod signed {
         let file = update_asset(&release.version, platform().ok_or(())?);
         let url = format!("{REPO}/releases/download/v{}/{file}", release.version);
         let signature =
-            String::from_utf8(get(&c, &format!("{url}.sig"), 16384, 15).await?).map_err(|_| ())?;
+            String::from_utf8(get(&c, &format!("{url}.sig"), 16384, 15).await?.ok_or(())?)
+                .map_err(|_| ())?;
         // restore_update enforces a signed version, even if a release tag was rewritten.
         let update = window
             .app_handle()
@@ -219,7 +229,7 @@ mod signed {
             .restore_update(json!({"version":wanted,"url":url,"signature":signature.trim()}))
             .map_err(|_| ())?
             .ok_or(())?;
-        let bytes = get(&c, &url, 128 * 1024 * 1024, 60).await?;
+        let bytes = get(&c, &url, 128 * 1024 * 1024, 60).await?.ok_or(())?;
         update.verify(&bytes).map_err(|_| ())?;
         tauri::async_runtime::spawn_blocking(move || update.install(bytes).map_err(|_| ()))
             .await
@@ -275,14 +285,10 @@ mod tests {
     #[test]
     fn stable_and_matching_asset_only() {
         let mut d = fixture();
-        let pick = |d: &Value| select(d, "2.0.0-beta.2", "win32-x64.msi").unwrap();
+        let pick = |d: &Value| select(d, "2.0.0-rc.1", "win32-x64.msi").unwrap();
         assert!(pick(&d).unwrap().signed);
         assert!(select(&d, "2.0.0", "win32-x64.msi").unwrap().is_none());
-        assert!(
-            select(&d, "2.0.0-beta.2", "linux-x64.deb")
-                .unwrap()
-                .is_none()
-        );
+        assert!(select(&d, "2.0.0-rc.1", "linux-x64.deb").unwrap().is_none());
         d["assets"][1]["size"] = json!(0);
         assert!(!pick(&d).unwrap().signed);
         d["assets"][0]["state"] = json!("starter");
@@ -303,6 +309,14 @@ mod tests {
             d[field] = json!(true);
             assert!(pick(&d).is_none());
         }
+    }
+    #[test]
+    fn only_a_missing_latest_release_is_empty() {
+        use reqwest::StatusCode;
+        assert!(missing_stable(API, StatusCode::NOT_FOUND));
+        assert!(!missing_stable(REPO, StatusCode::NOT_FOUND));
+        assert!(!missing_stable(API, StatusCode::FORBIDDEN));
+        assert!(!missing_stable(API, StatusCode::TOO_MANY_REQUESTS));
     }
     #[test]
     fn no_external_redirects_or_credentials() {

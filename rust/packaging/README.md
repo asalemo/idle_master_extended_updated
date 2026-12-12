@@ -1,10 +1,10 @@
 # Packaging and release checks
 
-Use a native build host. From the rust folder run `node packaging/test.mjs`, then `node build-native.mjs --release --verify --installer`. The output is under `target`. This builds local files only. The branch workflow uploads test artifacts for 14 days. It does not publish releases or use signing secrets.
+Use a native build host. From the repository root run `node packaging/test.mjs`, then `node build-native.mjs --release --verify --installer`. The output is under `target`. This builds local files only. The branch workflow uploads per-platform builds and a verified IdleMaster-release collection for 14 days. The collection includes the six packages, release notes, bilingual guide and combined checksums. It does not publish releases or use signing secrets.
 
 | Host | Build prerequisite | Output and check |
 | --- | --- | --- |
-| Windows x64 | .NET SDK for the WiX build tool, installed via `dotnet tool install wix --version 5.0.2 --tool-path target/wix` | Portable ZIP and per-user MSI. Inspect the Start menu shortcut, decompile the MSI, compare payloads by name and run the extracted CLI help. |
+| Windows x64 | .NET SDK for the WiX build tool, installed via `dotnet tool install wix --version 5.0.2 --tool-path target/wix --add-source https://api.nuget.org/v3/index.json` | Portable ZIP and per-user MSI. Inspect the Start menu shortcut, decompile the MSI, compare payloads by name and run the extracted CLI help. |
 | macOS Apple Silicon | Xcode command line tools | Portable tar.gz and DMG. Verify and mount the image read-only, check the bundle signature and embedded binaries, run CLI help and detach. |
 | Ubuntu 24.04 x64 | dpkg-deb and desktop-file-utils | Portable tar.gz and DEB. Validate the launcher, extract and compare every file, run CLI help. |
 
@@ -24,7 +24,7 @@ These steps are for the release owner. Keep private keys outside source control,
 
 ## Update trust
 
-Manual checks read the fork's [latest release endpoint](https://docs.github.com/en/rest/releases/releases#get-the-latest-release). A stable tag such as `v2.0.0` must include an uploaded, nonempty `IdleMaster-2.0.0-win32-x64.msi`, `IdleMaster-2.0.0-darwin-arm64.dmg` or `IdleMaster-2.0.0-linux-x64.deb` for the target system. Portable and Linux builds use manual downloads.
+Manual checks read the project's [latest release endpoint](https://docs.github.com/en/rest/releases/releases#get-the-latest-release). A stable tag such as `v2.0.0` must include an uploaded, nonempty `IdleMaster-2.0.0-win32-x64.msi`, `IdleMaster-2.0.0-darwin-arm64.dmg` or `IdleMaster-2.0.0-linux-x64.deb` for the target system. Portable and Linux builds use manual downloads.
 
 For future verified updates, set `IDLE_UPDATE_PUBKEY` to the contents of the Tauri public key before building the trusted client. An installed client must already have this public key to offer an integrated update. Windows checks the per-user MSI location. macOS checks `/Applications/Idle Master.app`. A notarized build with the public key configured also produces a single-bundle `.app.tar.gz` for the updater.
 

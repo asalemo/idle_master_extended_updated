@@ -1,6 +1,6 @@
 {
-  "productName": "Idle Master Extended",
-  "version": "2.0.0-beta.2",
+  "productName": "Idle Master Rust",
+  "version": "2.0.0-rc.1",
   "identifier": "com.asalemo.idlemaster",
   "build": {
     "frontendDist": "../dist"
@@ -8,7 +8,7 @@
   "app": {
     "windows": [
       {
-        "title": "Idle Master Extended",
+        "title": "Idle Master Rust",
         "width": 1200,
         "height": 820,
         "minWidth": 780,

@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, writeFileSync, readFileSync, mkdtempSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { installer, checksum, packageVersions, signWindows } from './packaging/installer.mjs'
+import { notices } from './packaging/notices.mjs'
 import { join, dirname } from 'node:path'
 
 const root = dirname(fileURLToPath(import.meta.url))
@@ -33,7 +34,7 @@ if (
   (!sign || !makeInstaller || process.platform !== 'darwin' || !process.env.IDLE_NOTARY_PROFILE)
 )
   throw new Error('Notarization requires an explicit signed DMG build and a keychain profile')
-const output = join(root, 'target', release ? 'beta' : 'native')
+const output = join(root, 'target', release ? 'packaged' : 'native')
 mkdirSync(output, { recursive: true })
 function run(command, args, cwd = root) {
   execFileSync(command, args, { cwd, stdio: 'inherit', windowsHide: true })
@@ -89,9 +90,12 @@ if (release) {
     'LICENSE',
     'GUIDE.md',
     'BENCHMARK.md',
+    'README.fr.md',
+    'RELEASE.md',
   ]
-  for (const name of files.slice(3))
-    copyFileSync(join(root, name === 'LICENSE' ? '..' : '.', name), join(output, name))
+  for (const name of files.slice(3)) copyFileSync(join(root, name), join(output, name))
+  notices(root, join(output, 'THIRD-PARTY-NOTICES.txt'))
+  files.push('THIRD-PARTY-NOTICES.txt')
   if (process.platform === 'win32' && sign) {
     for (const name of files.slice(0, 2)) signWindows(root, join(output, name))
   }
@@ -164,8 +168,20 @@ if (release) {
     run('tar', ['-xf', asset, '-C', verify])
     const dir = process.platform === 'darwin' ? join(verify, 'Idle Master.app/Contents/MacOS') : verify
     for (const name of ['idle-master-desktop' + suffix, 'idle-master-cli' + suffix, library])
-      if (!statSync(join(dir, name)).size) throw new Error('Empty file: ' + name)
-    for (const name of ['GUIDE.md', 'README.md', 'LICENSE', 'BENCHMARK.md'])
+      if (
+        !statSync(join(dir, name)).size ||
+        !readFileSync(join(dir, name)).equals(
+          readFileSync(
+            join(
+              output,
+              ...(process.platform === 'darwin' ? ['Idle Master.app', 'Contents', 'MacOS'] : []),
+              name,
+            ),
+          ),
+        )
+      )
+        throw new Error('Binary mismatch: ' + name)
+    for (const name of files.slice(process.platform === 'darwin' ? 1 : 3))
       if (!readFileSync(join(verify, name)).equals(readFileSync(join(output, name))))
         throw new Error('Mismatched ' + name)
     const binary = join(dir, 'idle-master-cli' + suffix)

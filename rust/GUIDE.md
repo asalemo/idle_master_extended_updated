@@ -1,4 +1,4 @@
-# Idle Master Rust 2.0.0-beta.2
+# Idle Master Rust 2.0.0-rc.1
 
 [Français](#français) · [English](#english)
 
@@ -6,12 +6,12 @@
 
 ### Installation
 
-Extrayez le téléchargement GitHub Actions et choisissez une des deux méthodes ci-dessous. Le fichier `.sha256` permet de vérifier que la copie est intacte. Cette bêta n’a pas de signature d’éditeur vérifiée. Suivez les règles de sécurité de votre système.
+Sur la [page de la RC1](https://github.com/asalemo/idle-master-rust/releases/tag/v2.0.0-rc.1), choisissez un seul paquet adapté à votre système. Comparez son empreinte au fichier `SHA256SUMS.txt` avec `Get-FileHash` sous Windows, `shasum -a 256` sous macOS ou `sha256sum` sous Linux. Cette version de test n’a pas de signature d’éditeur vérifiée. Suivez les règles de sécurité de votre système.
 
 **Installation classique**
 
 - Sous Windows x64, le MSI installe l’application dans votre profil et ajoute **Idle Master Rust** au menu Démarrer. Vos raccourcis du bureau restent en place. WebView2 doit être présent.
-- Sur Mac Apple Silicon, ouvrez le DMG et glissez **Idle Master.app** dans **Applications**. Cette bêta n’a pas été notariée par Apple. Respectez les alertes du système.
+- Sur Mac Apple Silicon, ouvrez le DMG et glissez **Idle Master.app** dans **Applications**. Cette version de test n’a pas été notariée par Apple. Respectez les alertes du système.
 - Sous Ubuntu 24.04 x64, ouvrez le DEB dans le gestionnaire de logiciels. Cherchez **Idle Master Rust** dans le menu des applications.
 
 **Version portable**
@@ -28,7 +28,7 @@ En cas d’installation incomplète, extrayez à nouveau tous les fichiers ensem
 
 La roue dentée donne accès à dix langues. Le choix s’applique immédiatement. Au-delà de 100 jeux, les flèches permettent de changer de page. La recherche, la sélection des résultats et les totaux portent sur toute la liste. Un clic sur le jeu actif dans la barre du bas affiche sa page.
 
-Dans **Réglages → Mises à jour**, choisissez **Vérifier maintenant** hors simulation. La vérification automatique est désactivée par défaut. Si vous l’activez, elle interroge GitHub une fois par ouverture, après la première lecture réussie des badges, sans transmettre vos données Steam. Seules les versions Rust stables pour votre système sont proposées. Cette bêta utilise un téléchargement manuel. Les nouvelles bêtas restent accessibles dans GitHub Actions.
+Dans **Réglages → Mises à jour**, choisissez **Vérifier maintenant** hors simulation. La vérification automatique est désactivée par défaut. Si vous l’activez, elle interroge GitHub une fois par ouverture, après la première lecture réussie des badges, sans transmettre vos données Steam. Seules les versions Rust stables pour votre système sont proposées. Cette version de test utilise un téléchargement manuel. Les préversions sont disponibles sur [GitHub](https://github.com/asalemo/idle-master-rust/releases).
 
 ### Première visite sans compte
 
@@ -60,12 +60,12 @@ Si un autre jeu est détecté, la pause automatique peut suspendre le passage. L
 
 ### Installation
 
-Extract the GitHub Actions download and choose one of the two methods below. The accompanying `.sha256` file checks copy integrity. This beta has no verified publisher signature. Follow your system’s security policy.
+On the [RC1 page](https://github.com/asalemo/idle-master-rust/releases/tag/v2.0.0-rc.1), choose one package for your system. Compare its hash with `SHA256SUMS.txt` using `Get-FileHash` on Windows, `shasum -a 256` on macOS or `sha256sum` on Linux. This release candidate has no verified publisher signature. Follow your system’s security policy.
 
 **Install the application**
 
 - On Windows x64 the MSI installs for the current user and adds **Idle Master Rust** to the Start menu. Desktop shortcuts stay untouched. WebView2 must be available.
-- On Apple Silicon open the DMG and drag **Idle Master.app** into **Applications**. This beta lacks Apple notarization. Follow system warnings.
+- On Apple Silicon open the DMG and drag **Idle Master.app** into **Applications**. This release candidate lacks Apple notarization. Follow system warnings.
 - On Ubuntu 24.04 x64 open the DEB with your package manager and find **Idle Master Rust** in the application menu.
 
 **Use the portable build**
@@ -82,7 +82,7 @@ If the installation is incomplete, extract everything together and choose **Chec
 
 Choose any of ten languages using the gear icon. The interface switches immediately. Above 100 games, the arrows change the page. Search, select matches and totals still cover the whole list. Click the current game in the bottom bar to return to its page.
 
-Use **Settings → Updates → Check now** outside simulation. Automatic checks are off by default. When enabled the app contacts GitHub once per launch after the first successful badge scan, without sending Steam data. The check looks for stable Rust builds for your platform. This beta uses manual downloads. New beta builds remain available through GitHub Actions.
+Use **Settings → Updates → Check now** outside simulation. Automatic checks are off by default. When enabled the app contacts GitHub once per launch after the first successful badge scan, without sending Steam data. The check looks for stable Rust builds for your platform. This release candidate uses manual downloads. Find other prereleases on [GitHub](https://github.com/asalemo/idle-master-rust/releases).
 
 ### First visit without an account
 

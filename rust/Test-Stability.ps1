@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [ValidateRange(1, 1440)][int]$Minutes = 60,
-    [string]$Binary = (Join-Path $PSScriptRoot 'target/beta/idle-master-cli.exe'),
+    [string]$Binary = (Join-Path $PSScriptRoot 'target/packaged/idle-master-cli.exe'),
     [ValidateRange(3, 1440)][int]$RotationMinutes = 240
 )
 $ErrorActionPreference = 'Stop'

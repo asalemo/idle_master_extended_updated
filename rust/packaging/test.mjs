@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, mkdtempSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { assemble, downloads } from './assemble.mjs'
+import { checksum } from './installer.mjs'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { packageVersions } from './installer.mjs'
@@ -9,9 +13,10 @@ const { version } = JSON.parse(read('desktop/src-tauri/tauri.conf.json'))
 for (const path of ['Cargo.toml', 'desktop/src-tauri/Cargo.toml']) {
   assert.equal(read(path).match(/^version = "([^"]+)"$/m)?.[1], version, path)
 }
-for (const path of ['desktop/src/App.svelte', 'GUIDE.md', 'README.md']) {
+for (const path of ['desktop/src/App.svelte', 'GUIDE.md', 'README.md', 'README.fr.md', 'RELEASE.md']) {
   assert.ok(read(path).includes(version), path)
 }
+assert.deepEqual(packageVersions('2.0.0-rc.1'), { msi: '2.0.61', deb: '2.0.0~rc.1' })
 assert.deepEqual(packageVersions('2.0.0-beta.2'), { msi: '2.0.32', deb: '2.0.0~beta.2' })
 const stages = [
   '2.0.0-alpha.1',
@@ -62,3 +67,24 @@ for (const [args, reason] of [
   assert.match(child.stderr, reason)
 }
 console.log('Installer versions and missing signing identities checked')
+
+const temp = mkdtempSync(join(tmpdir(), 'idle-master-fixture-'))
+const output = join(temp, 'bundle')
+try {
+  assert.throws(() => assemble(temp, output), /six packages/)
+  for (const name of downloads) {
+    assert.ok(read('RELEASE.md').includes(name))
+    const path = join(temp, name)
+    writeFileSync(path, 'synthetic ' + name)
+    checksum(path)
+  }
+  const changed = join(temp, downloads[0])
+  writeFileSync(changed, 'bad payload')
+  assert.throws(() => assemble(temp, output), /Mismatched checksum/)
+  writeFileSync(changed, 'synthetic ' + downloads[0])
+  assemble(temp, output)
+  assert.equal(readdirSync(output).length, 9)
+  assert.equal(readFileSync(join(output, 'SHA256SUMS.txt'), 'utf8').trim().split('\n').length, 8)
+} finally {
+  rmSync(temp, { recursive: true, force: true })
+}
