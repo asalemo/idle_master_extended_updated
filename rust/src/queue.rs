@@ -155,6 +155,21 @@ pub fn retrying(seconds: u64) {
     event(json!({"type":"retry","seconds":seconds}));
 }
 pub fn report_error(error: &str) {
+    let code = if error.contains("engine") {
+        "lock"
+    } else if error.contains("rate limit") {
+        "slow"
+    } else if error.contains("privacy") {
+        "privacy"
+    } else if error.contains("keyring") || error.contains("storage") {
+        "vault"
+    } else if error.contains("worker") || error.contains("previous game") {
+        "worker"
+    } else if error.contains("session") {
+        "expired"
+    } else {
+        "failed"
+    };
     let message = if error.contains("engine") {
         "Moteur déjà actif ou verrou indisponible."
     } else if error == "Saved Rust session unavailable." {
@@ -174,7 +189,7 @@ pub fn report_error(error: &str) {
     } else {
         "Vérifiez votre connexion et la session Steam sélectionnée."
     };
-    event(json!({"type":"error","message":message}));
+    event(json!({"type":"error","message":message,"code":code}));
 }
 pub fn start(source: Source, live: bool, minutes: u64, diagnose: bool) -> Result<()> {
     start_with(crate::auth::obtain(source)?, false, live, minutes, diagnose)
@@ -285,6 +300,9 @@ use std::{sync::atomic::Ordering, time::Instant};
 trait Engine {
     type Handle;
     fn prepare(&self) {}
+    fn watch_activity(&self) -> bool {
+        false
+    }
     fn resume(&self) -> Result<bool> {
         Ok(true)
     }
@@ -310,6 +328,9 @@ trait Engine {
 struct Steam<'a>(&'a Web, Instant);
 impl Engine for Steam<'_> {
     type Handle = Worker;
+    fn watch_activity(&self) -> bool {
+        true
+    }
     fn conflict(&self, id: u32) -> bool {
         ORDER.get().is_some_and(|(_, pause)| *pause)
             && crate::activity::active().is_some_and(|ids| ids.into_iter().any(|other| other != id))
@@ -395,6 +416,7 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
     let mut active = Duration::ZERO;
     let mut drops = 0u64;
     let mut pending = std::collections::VecDeque::from(queue.games);
+    let mut paused_stats = None;
     while let Some((app, expected)) = pending.pop_front() {
         SKIP.store(0, Ordering::Relaxed);
         if engine.cancelled() {
@@ -412,6 +434,7 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
         if !engine.resume()? {
             return Ok(());
         }
+        let resume_stats = paused_stats.take();
         if engine.occupied(app) {
             event(json!({"type":"skip","id":app,"reason":"active"}));
             continue;
@@ -445,20 +468,34 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
         println!("AppID {app}: started with {cards} remaining");
         let mut changed = engine.now();
         let start = changed;
-        let mut low = cards;
-        let mut earned = 0u64;
+        let (mut low, mut earned, prior) = resume_stats.unwrap_or((cards, 0u64, Duration::ZERO));
+        low = low.min(cards);
         event(json!({"type":"started","id":app,"count":cards}));
         loop {
             let elapsed = engine.now().saturating_sub(changed);
-            let delay = interval.min(timeout.saturating_sub(elapsed));
-            if !engine.wait(&mut handle, delay)? {
-                return Ok(());
+            let mut remaining = interval.min(timeout.saturating_sub(elapsed));
+            loop {
+                let slice =
+                    if ORDER.get().is_some_and(|(_, pause)| *pause) && engine.watch_activity() {
+                        remaining.min(Duration::from_secs(15))
+                    } else {
+                        remaining
+                    };
+                if !engine.wait(&mut handle, slice)? {
+                    return Ok(());
+                }
+                remaining = remaining.saturating_sub(slice);
+                if remaining.is_zero() || SKIP.load(Ordering::Relaxed) != 0 || engine.conflict(app)
+                {
+                    break;
+                }
             }
             if SKIP.swap(0, Ordering::Relaxed) == app {
                 event(json!({"type":"skip","id":app,"reason":"manual"}));
                 break;
             }
             if engine.conflict(app) {
+                paused_stats = Some((low, earned, prior + engine.now().saturating_sub(start)));
                 pending.push_front((app, cards));
                 event(json!({"type":"skip","id":app,"reason":"paused"}));
                 break;
@@ -494,11 +531,11 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
             let session = active + elapsed;
             println!(
                 "Observed drops: {earned} this game ({:.2}/h), {drops} this pass ({:.2}/h)",
-                rate(earned, elapsed),
+                rate(earned, prior + elapsed),
                 rate(drops, session)
             );
             event(
-                json!({"type":"reading","id":app,"count":cards,"idle":now.saturating_sub(changed).as_secs(),"earned":earned,"drops":drops,"rate":rate(drops,session),"gameRate":rate(earned,elapsed)}),
+                json!({"type":"reading","id":app,"count":cards,"idle":now.saturating_sub(changed).as_secs(),"earned":earned,"drops":drops,"rate":rate(drops,session),"gameRate":rate(earned,prior+elapsed)}),
             );
             if cards == 0 {
                 finished += 1;
