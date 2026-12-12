@@ -15,6 +15,14 @@ cargo clippy --locked --all-targets -- -D warnings
 
 The script places the matching Steamworks DLL next to the executable. It only runs the help command.
 
+## French desktop dashboard (Windows preview)
+
+Run `./build-desktop.ps1` from PowerShell 7 with Node.js 22.12+ and the Windows build prerequisites above. The build installs the locked frontend dependencies and places the dashboard, CLI and Steamworks DLL together in `target/debug`. Keep all three files together. The desktop preview requires WebView2 and an existing remembered session from Idle Master Extended for Windows.
+
+Open `target/debug/idle-master-desktop.exe` and select **Lire les badges** to preview eligible games. **Vérifier les compteurs** checks non-private unknowns individually. **Démarrer** starts a fresh pass with the selected timeout, which may change visible Steam activity. **Arrêter** requests cancellation. A network request already in progress may take up to 20 seconds to finish. Closing the window also closes the engine control pipe.
+
+Use `node test-ui.mjs` from `desktop` after building to exercise the compiled UI with synthetic data and a headless Edge instance. This test never invokes Steam. Set BROWSER_CHANNEL to chrome to use Chrome.
+
 ## VS Code on Windows
 
 Open the **rust** folder containing Cargo.toml and .vscode. Use PowerShell 7 (pwsh), the MSVC Rust toolchain, rustfmt and Clippy. Install the recommended extensions from the Extensions panel.
@@ -48,6 +56,10 @@ Only `--remember` writes a session, after Steam confirms the account and returns
 
 Output lists AppID, remaining drops and game title. Foil badges and confirmed zero counts are omitted. A question mark means an unknown count, excluded from the total. The parser requests English pages and checks the signed-in Steam ID. A changed page format can cause a failed check.
 
+### Diagnose unknown counts
+
+Run `cargo run --locked -- diagnose --desktop` for a read-only comparison. Missing, empty or unrecognized list counters stay unknown until a non-private individual badge confirms a number. The diagnostic applies only to that scan. A new queue run uses a fresh list and skips unresolved entries.
+
 ## One game
 
 Use a signed-in Steam desktop client. Stop other idlers before testing. Run `cargo run --locked -- test-game 397270 60` only if you own that game and want to report activity for it. Substitute your own AppID. This command uses the active Steam desktop account independently of the web session. It can affect visible Steam activity and playtime. It does not check privacy or other active games.
@@ -73,3 +85,9 @@ Omit `--desktop` to use the Rust session or a masked prompt. The default timeout
 - A separate Steamworks worker checks the desktop account, AppID, connection and license. Each worker exits before the next game starts. Steam activity may be visible.
 - Poll every third of the timeout, between 30 seconds and five minutes. Any confirmed change resets the timer. Zero completes the game. A confirmed unchanged count at the deadline marks it stalled for this pass only. Request latency can delay detection.
 - Timings and counters are printed to the console. No queue history is saved. The pass exits after the initial list, including when all games stall. Run again for a fresh scan.
+
+### Handover and statistics
+
+After the worker exits, the queue waits three seconds before the next game. If the previous game is still detected, the pass stops. On Windows, detection combines Steam's Running registry values and the last 2 MB of the local game process log checked against live PIDs. It is best effort. Already active candidates are skipped. Unrelated games are counted and left alone. Detection may be incomplete with stale registry entries, log rollover or inaccessible processes.
+
+Rates use observed decreases below each game's lowest confirmed remaining count divided by active hours. A temporary increase and return to the same value does not count twice. The session rate excludes scanning and handover time. These estimates reflect badge counters, not verified inventory deliveries. No rate history is persisted.

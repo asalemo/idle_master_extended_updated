@@ -1,0 +1,28 @@
+{
+  "productName": "Idle Master Extended",
+  "version": "0.1.0",
+  "identifier": "com.asalemo.idlemaster",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Idle Master Extended",
+        "width": 1150,
+        "height": 770,
+        "minWidth": 780,
+        "minHeight": 580
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": [
+      "icons/icon.ico"
+    ]
+  }
+}
