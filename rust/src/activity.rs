@@ -1,6 +1,14 @@
-use std::collections::BTreeSet;
+use std::{
+    cell::RefCell,
+    collections::{BTreeMap, BTreeSet},
+    fs::File,
+    hash::{DefaultHasher, Hasher},
+    io::{Read, Seek, SeekFrom},
+    path::{Path, PathBuf},
+    time::{Duration, Instant, SystemTime},
+};
 
-fn tracked(log: &str, alive: impl Fn(u32) -> bool) -> BTreeSet<u32> {
+fn tracked(log: &str) -> BTreeSet<(u32, u32)> {
     let mut processes = BTreeSet::new();
     for line in log.lines() {
         let Some((_, message)) = line.split_once("] ") else {
@@ -35,18 +43,61 @@ fn tracked(log: &str, alive: impl Fn(u32) -> bool) -> BTreeSet<u32> {
         }
     }
     processes
-        .into_iter()
-        .filter_map(|(id, pid)| alive(pid).then_some(id))
-        .collect()
+}
+
+struct Snapshot {
+    stamp: (u64, SystemTime, u64),
+    checked: Instant,
+    pairs: BTreeSet<(u32, u32)>,
+}
+#[derive(Default)]
+pub struct Monitor(RefCell<BTreeMap<PathBuf, Snapshot>>);
+
+impl Monitor {
+    // Reuse parsed pairs only within this queue. Always recheck live processes.
+    fn read(&self, path: &Path, alive: impl Fn(u32) -> bool) -> Option<BTreeSet<u32>> {
+        let mut file = File::open(path).ok()?;
+        let meta = file.metadata().ok()?;
+        let size = meta.len();
+        // Some platforms defer timestamp changes until a writer closes the file.
+        let mut tail = [0; 1024];
+        let len = size.min(tail.len() as u64) as usize;
+        file.seek(SeekFrom::Start(size - len as u64)).ok()?;
+        file.read_exact(&mut tail[..len]).ok()?;
+        let mut hash = DefaultHasher::new();
+        hash.write(&tail[..len]);
+        let stamp = (size, meta.modified().ok()?, hash.finish());
+        let mut cache = self.0.borrow_mut();
+        let now = Instant::now();
+        cache.retain(|_, entry| now.duration_since(entry.checked) < Duration::from_secs(60));
+        if cache.get(path).is_none_or(|entry| entry.stamp != stamp) {
+            let start = size.saturating_sub(2_000_000);
+            file.seek(SeekFrom::Start(start)).ok()?;
+            let mut bytes = vec![0; (size - start) as usize];
+            file.read_exact(&mut bytes).ok()?;
+            let pairs = tracked(&String::from_utf8_lossy(&bytes));
+            cache.insert(
+                path.to_owned(),
+                Snapshot {
+                    stamp,
+                    checked: now,
+                    pairs,
+                },
+            );
+        }
+        Some(
+            cache
+                .get(path)?
+                .pairs
+                .iter()
+                .filter_map(|&(id, pid)| alive(pid).then_some(id))
+                .collect(),
+        )
+    }
 }
 
 #[cfg(windows)]
-pub fn active() -> Option<BTreeSet<u32>> {
-    use std::{
-        fs::File,
-        io::{Read, Seek, SeekFrom},
-        path::PathBuf,
-    };
+pub fn active(monitor: &Monitor) -> Option<BTreeSet<u32>> {
     use windows_sys::Win32::{
         Foundation::CloseHandle,
         System::Threading::{GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION},
@@ -56,12 +107,8 @@ pub fn active() -> Option<BTreeSet<u32>> {
         .open_subkey("Software\\Valve\\Steam")
         .ok()?;
     let path: String = steam.get_value("SteamPath").ok()?;
-    let mut file = File::open(PathBuf::from(path).join("logs/gameprocess_log.txt")).ok()?;
-    let start = file.metadata().ok()?.len().saturating_sub(2_000_000);
-    file.seek(SeekFrom::Start(start)).ok()?;
-    let mut bytes = Vec::new();
-    file.take(2_000_000).read_to_end(&mut bytes).ok()?;
-    let mut ids = tracked(&String::from_utf8_lossy(&bytes), |pid| {
+    let path = PathBuf::from(path).join("logs/gameprocess_log.txt");
+    let mut ids = monitor.read(&path, |pid| {
         // Query only process liveness, never memory or command lines.
         unsafe {
             let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
@@ -73,7 +120,7 @@ pub fn active() -> Option<BTreeSet<u32>> {
             CloseHandle(handle);
             live
         }
-    });
+    })?;
     if let Ok(apps) = steam.open_subkey("Apps") {
         for name in apps.enum_keys().flatten() {
             if let Ok(id) = name.parse::<u32>()
@@ -91,12 +138,7 @@ pub fn active() -> Option<BTreeSet<u32>> {
     Some(ids)
 }
 #[cfg(unix)]
-pub fn active() -> Option<BTreeSet<u32>> {
-    use std::{
-        fs::File,
-        io::{Read, Seek, SeekFrom},
-        path::PathBuf,
-    };
+pub fn active(monitor: &Monitor) -> Option<BTreeSet<u32>> {
     let home = PathBuf::from(std::env::var_os("HOME")?);
     #[cfg(target_os = "linux")]
     let roots = [
@@ -120,19 +162,14 @@ pub fn active() -> Option<BTreeSet<u32>> {
         if !paths.insert(path.clone()) {
             continue;
         }
-        let mut file = File::open(path).ok()?;
-        let offset = file.metadata().ok()?.len().saturating_sub(2_000_000);
-        file.seek(SeekFrom::Start(offset)).ok()?;
-        let mut bytes = Vec::new();
-        file.take(2_000_000).read_to_end(&mut bytes).ok()?;
         found = true;
-        ids.extend(tracked(&String::from_utf8_lossy(&bytes), |pid| {
+        ids.extend(monitor.read(&path, |pid| {
             // Signal zero checks liveness without delivering a signal.
             pid > 0
                 && pid <= i32::MAX as u32
                 && (unsafe { libc::kill(pid as i32, 0) } == 0
                     || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM))
-        }));
+        })?);
     }
     found.then_some(ids)
 }
@@ -140,7 +177,20 @@ pub fn active() -> Option<BTreeSet<u32>> {
 #[test]
 fn ignores_dead_and_removed_processes() {
     let log = "[x] AppID 1 adding PID 11\n[x] AppID 2 adding PID 12\n[x] AppID 3 adding PID 13\n[x] AppID 4 adding PID 14\n[x] Remove 2 from running list\n[x] AppID 3 no longer tracking PID 13, exit code 0";
-    assert_eq!(tracked(log, |p| p != 14), BTreeSet::from([1]));
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("test.txt");
+    std::fs::write(&path, log).unwrap();
+    let monitor = Monitor::default();
+    assert_eq!(monitor.read(&path, |p| p != 14), Some(BTreeSet::from([1])));
+    let first = monitor.0.borrow()[&path].checked;
+    assert_eq!(monitor.read(&path, |p| p != 11), Some(BTreeSet::from([4])));
+    assert_eq!(monitor.0.borrow()[&path].checked, first);
+    std::fs::write(&path, log.replace("AppID 4", "AppID 5")).unwrap();
+    assert_eq!(monitor.read(&path, |_| true), Some(BTreeSet::from([1, 5])));
+    std::fs::write(&path, "[x] AppID 6 adding PID 22").unwrap();
+    assert_eq!(monitor.read(&path, |_| true), Some(BTreeSet::from([6])));
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!(monitor.read(&path, |_| true), None);
 }
 
 // Steam maintains the app index across library locations. Unknown stays distinct from absent.

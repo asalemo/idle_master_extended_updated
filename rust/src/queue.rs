@@ -316,7 +316,7 @@ pub fn start_with(
     println!(
         "Counters: {missing} missing or empty, {format} unexpected text. Individual checks {checked}, unresolved {unresolved}."
     );
-    let active = crate::activity::active();
+    let active = crate::activity::active(&crate::activity::Monitor::default());
     let mut queue = plan(items.iter().map(|(&id, b)| (id, b.remaining)), &private);
     let initial = queue.games.len();
     queue
@@ -405,7 +405,7 @@ trait Engine {
     }
 }
 
-struct Steam<'a>(&'a Web, Instant);
+struct Steam<'a>(&'a Web, Instant, crate::activity::Monitor);
 impl Engine for Steam<'_> {
     type Handle = Worker;
     fn watch_activity(&self) -> bool {
@@ -413,7 +413,8 @@ impl Engine for Steam<'_> {
     }
     fn conflict(&self, id: u32) -> bool {
         ORDER.get().is_some_and(|(_, pause)| *pause)
-            && crate::activity::active().is_some_and(|ids| ids.into_iter().any(|other| other != id))
+            && crate::activity::active(&self.2)
+                .is_some_and(|ids| ids.into_iter().any(|other| other != id))
     }
     fn resume(&self) -> Result<bool> {
         if self.conflict(0) {
@@ -446,7 +447,7 @@ impl Engine for Steam<'_> {
         true
     }
     fn occupied(&self, id: u32) -> bool {
-        crate::activity::active().is_some_and(|ids| ids.contains(&id))
+        crate::activity::active(&self.2).is_some_and(|ids| ids.contains(&id))
     }
     fn launch(&self, id: u32) -> Result<Option<Worker>> {
         Worker::open(id, self.0.id)
@@ -477,7 +478,12 @@ fn run(web: &Web, queue: Plan, timeout: Duration, checkpoint: Option<Store>) -> 
         ctrlc::set_handler(|| STOP.store(true, Ordering::Relaxed))
             .map_err(|_| "Cannot install interrupt handler")?;
     }
-    drive_with(&Steam(web, Instant::now()), queue, timeout, checkpoint)
+    drive_with(
+        &Steam(web, Instant::now(), crate::activity::Monitor::default()),
+        queue,
+        timeout,
+        checkpoint,
+    )
 }
 
 fn rate(count: u64, elapsed: Duration) -> f64 {
@@ -562,11 +568,17 @@ fn drive_with(
             continue;
         };
         println!("AppID {app}: started with {cards} remaining");
-        let mut changed = engine.now();
-        let start = changed;
-        let (mut low, mut earned, prior) = resume_stats.unwrap_or((cards, 0u64, Duration::ZERO));
+        let start = engine.now();
+        let (mut low, mut earned, prior, carried) =
+            resume_stats.unwrap_or((cards, 0u64, Duration::ZERO, Duration::ZERO));
+        // Only carry active time across an automatic pause if the badge still agrees.
+        let mut changed = if cards == expected {
+            start.saturating_sub(carried)
+        } else {
+            start
+        };
         low = low.min(cards);
-        event(json!({"type":"started","id":app,"count":cards}));
+        event(json!({"type":"started","id":app,"count":cards,"idle":(start-changed).as_secs()}));
         loop {
             let elapsed = engine.now().saturating_sub(changed);
             let mut remaining = interval.min(timeout.saturating_sub(elapsed));
@@ -591,7 +603,13 @@ fn drive_with(
                 break;
             }
             if engine.conflict(app) {
-                paused_stats = Some((low, earned, prior + engine.now().saturating_sub(start)));
+                let now = engine.now();
+                paused_stats = Some((
+                    low,
+                    earned,
+                    prior + now.saturating_sub(start),
+                    now.saturating_sub(changed),
+                ));
                 pending.push_front((app, cards));
                 event(json!({"type":"skip","id":app,"reason":"paused"}));
                 break;
@@ -836,9 +854,20 @@ mod tests {
         fail_privacy: bool,
         gap: u64,
         lingering: bool,
+        other_game: bool,
     }
     impl Engine for Fake {
         type Handle = Handle;
+        fn conflict(&self, _: u32) -> bool {
+            self.other_game && self.seconds.get() == 60
+        }
+        fn resume(&self) -> Result<bool> {
+            if self.conflict(0) {
+                assert!(!self.running.get());
+                self.seconds.set(660);
+            }
+            Ok(true)
+        }
         fn transition(&self) -> bool {
             assert!(!self.running.get());
             self.seconds.set(self.seconds.get() + self.gap);
@@ -896,6 +925,18 @@ mod tests {
         };
         assert!(drive(&busy, games(&[4, 2]), Duration::from_secs(180)).is_err());
         assert_eq!(busy.starts.borrow().len(), 1);
+    }
+    #[test]
+    fn pause_preserves_active_time_only_while_count_is_unchanged() {
+        // After 60 seconds of play and a 10 minute pause, only 120 active seconds remain.
+        for (id, next) in [(4, 780), (1, 840)] {
+            let engine = Fake {
+                other_game: true,
+                ..Fake::default()
+            };
+            drive(&engine, games(&[id, 2]), Duration::from_secs(180)).unwrap();
+            assert_eq!(*engine.starts.borrow(), [(id, 0), (id, 660), (2, next)]);
+        }
     }
     #[test]
     fn rates_use_active_seconds() {
