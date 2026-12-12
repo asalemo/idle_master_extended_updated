@@ -89,7 +89,7 @@ pub async fn authorize(
             "steam-sign-in",
             WebviewUrl::External(Url::parse(LOGIN).map_err(|_| FAILED)?),
         )
-        .title("Steam Guard · steamcommunity.com · Revenir à Idle Master après validation")
+        .title("Steam Guard · steamcommunity.com")
         .inner_size(990., 740.)
         .incognito(true)
         .devtools(false)
