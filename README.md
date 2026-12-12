@@ -1,5 +1,7 @@
 # Idle Master Extended Updated
 
+**Rust development branch** · Open the [rust folder](rust/) in VS Code. The [Rust CLI guide](rust/README.md) covers Windows builds, debugging, offline tests and read-only Steam checks. The Windows release below still uses C#.
+
 Idle Master Extended reads the trading card drops remaining on your Steam badges and runs a helper for eligible games. Steam decides when cards drop.
 
 **Current version: 1.12.1 for Windows x64.** [Download the Windows ZIP](https://github.com/asalemo/idle_master_extended_updated/releases/latest) · [User guide](https://github.com/asalemo/idle_master_extended_updated/wiki) · [Français](README.fr.md)
