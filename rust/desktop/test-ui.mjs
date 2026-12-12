@@ -1,0 +1,55 @@
+import { chromium } from 'playwright-core'
+import { preview } from 'vite'
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+
+const browser=await chromium.launch({headless:true,channel:process.env.BROWSER_CHANNEL || 'msedge'})
+const server=await preview({preview:{host:'127.0.0.1',port:0}})
+try {
+  const page=await browser.newPage()
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.setDefaultTimeout(5000)
+  await page.addInitScript(()=>{
+    let finish
+    window.__TAURI_INTERNALS__={
+      transformCallback:()=>1,unregisterCallback:()=>{},
+      invoke:async (cmd,args)=>{
+        if(cmd==='stop'){finish();return}
+        const send=e=>args.events.onmessage(e)
+        if(args.action==='diagnose')send({type:'diagnosis',id:9876,detail:'missing',count:null})
+        send({type:'plan',games:['Solar Drift','Skyline Valley','Paper Trails','Starlight Express','The Silent Islands','Northwind','Sunken Pier','Last Stop'].map((name,i)=>({id:3200+i,name,count:2+i})),unknown:1,private:4,excluded:1,running:2})
+        if(args.action==='run'){
+          send({type:'started',id:3200,count:2})
+          send({type:'reading',id:3200,count:1,rate:2,gameRate:2,drops:1,idle:60})
+          await new Promise(resolve=>finish=resolve)
+        }
+      }
+    }
+  })
+  await page.goto(server.resolvedUrls.local[0])
+  const click=name=>page.getByRole('button',{name}).click()
+  await click('Lire les badges')
+  await page.getByText('Solar Drift',{exact:false}).first().waitFor()
+  await page.getByRole('searchbox').fill('3201')
+  assert.equal(await page.locator('tbody tr').count(),1)
+  await page.getByRole('searchbox').fill('')
+  await click('Vérifier les compteurs')
+  await page.getByText(/9876/).waitFor()
+  await page.locator('select').selectOption({label:'3 min'})
+  await click('Démarrer')
+  await page.locator('tr.live').waitFor()
+  assert.equal(await page.locator('tr.live td:last-child').textContent(),'1')
+  for(const [width,height] of [[1150,770],[780,550]]){
+    await page.setViewportSize({width,height})
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    if(existsSync('../target'))await page.screenshot({path:'../target/ui-'+width+'.png'})
+  }
+  await click('Arrêter')
+  await page.getByText('Arrêt demandé').waitFor()
+  assert.deepEqual(errors,[])
+  console.log('Offline dashboard interactions passed')
+}finally{
+  await browser.close()
+  await server.close()
+}

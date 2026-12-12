@@ -1,0 +1,46 @@
+:root{font:14px "Segoe UI",sans-serif;color:#eef3f8;color-scheme:dark;--muted:#a3b2c2;--line:#303944;--accent:#70dfc2;--bg:#181e26;scrollbar-color:#435363 transparent;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+::selection{background:#206b60}
+header,.brand,.controls,.toolbar,label,button,.head,h2,.status,.facts>div{display:flex;align-items:center;gap:10px}
+header,.toolbar,.head,.facts>div{justify-content:space-between}
+header{height:58px;background:#141a21;padding:0 3%;border-bottom:1px solid var(--line)}
+.brand{font-size:17px;gap:5px}.brand svg{color:var(--accent);margin-right:6px}
+.brand span,.status,p,footer,small,td:first-child,th{color:var(--muted)}
+.status{font-size:13px}.status i{width:7px;height:7px;border-radius:100%;background:currentColor}.connected{color:var(--accent)}
+main{height:calc(100vh - 58px);min-height:480px;display:flex;flex-direction:column;gap:20px;padding:24px 3% 15px}
+h1,h2,h3,p{margin:0}h1{font-size:26px;letter-spacing:-.6px}h2{font-size:16px}h2 svg{width:19px;color:var(--accent)}
+button,input,select{font:inherit;color:inherit;caret-color:var(--accent)}
+button,select,.search{border:1px solid #3b4654;border-radius:7px;background:#202934;padding:0 13px;height:37px}
+button,select{cursor:pointer;justify-content:center;font-weight:600}
+button:disabled,select:disabled{opacity:.52;cursor:default}
+button:hover:enabled,select:hover:enabled{background:#303d4c}
+.primary{background:var(--accent);color:#082720;border-color:transparent}.primary:hover:enabled{background:#9df2da}
+.stop,.warning svg{color:#ffb39e}
+:focus-visible,.search:focus-within{outline:2px solid #73baff;outline-offset:2px}
+label{color:#c4cfdc;font-size:13px}select{padding:0 7px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);padding:16px 0;border-block:1px solid var(--line)}
+.metrics div{padding:0 24px;border-left:1px solid var(--line)}
+.metrics div:first-child{padding-left:0;border:0;color:var(--accent)}
+small{display:block;font-size:13px}b{font-size:30px;font-weight:600;line-height:1.35}em{font-size:14px;font-style:normal;color:var(--muted)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,30%,380px);gap:18px;min-height:0;flex:1}
+.panel{display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.head{padding:0 18px;min-height:62px;border-bottom:1px solid var(--line)}
+.search{background:#10151b;width:46%;max-width:235px;height:33px;padding:0 10px}
+input{width:100%;min-width:0;background:none;border:0}input:focus{outline:none}input::placeholder{color:var(--muted)}
+.scroll{overflow:auto;flex:1}
+table{width:100%;text-align:left;border-spacing:0;font-size:13px}
+th,td{padding:10px 14px;border-bottom:1px solid #2a333f}th{position:sticky;top:0;background:#202832;font-weight:500}
+td:first-child,th:first-child{padding-left:18px;width:42px}
+td:nth-child(2){font-weight:600;font-size:14px;overflow-wrap:anywhere}td small,.feed small{font-weight:400;font-size:12px;margin:2px 0}
+td:last-child,th:last-child{text-align:right;padding-right:20px}td:last-child{font-size:16px;font-weight:600}
+td:nth-child(3){color:#b4c3d5;white-space:nowrap}
+tr.live td{color:var(--accent);background:#17332f}
+.empty{display:grid;justify-items:center;align-content:center;gap:12px;text-align:center;min-height:100%;padding:24px}
+.empty svg,.feed>div:not(.warning) svg{color:var(--accent)}.empty h3{font-size:19px}.empty p{max-width:345px}
+p{line-height:1.55}.facts,.feed{padding:16px 18px;font-size:13px}
+.facts{display:grid;gap:11px;border-bottom:1px solid var(--line);color:#c6d1de}
+.facts button{margin-top:5px}.feed>div{display:flex;gap:10px;align-items:flex-start;margin-bottom:16px;overflow-wrap:anywhere}.feed svg{flex:none;margin-top:3px}
+.now{font-size:13px;color:#c5d5e5}.now strong{color:var(--accent)}progress{display:block;width:100%;height:6px;accent-color:var(--accent);margin-top:7px}
+footer{font-size:12px}
+@media(max-width:930px){main{padding:16px;gap:12px}h1{font-size:21px}.split{gap:10px}.metrics div{padding:0 12px}.toolbar,.controls{gap:6px}td,th{padding:8px}.head{padding:0 12px}button{padding:0 9px}.facts,.feed{padding:12px}}
+@media(max-height:680px){main{gap:10px;padding-block:12px}.metrics{padding:7px 0}b{font-size:23px}.head{min-height:48px}header{height:46px}main{height:calc(100vh - 46px)}.facts{gap:6px}footer{display:none}}

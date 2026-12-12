@@ -5,6 +5,21 @@
     },
     "tasks": [
         {
+            "label": "Desktop: Build Tauri and Svelte",
+            "type": "process",
+            "command": "pwsh",
+            "args": ["-NoProfile", "-NonInteractive", "-File", "${workspaceFolder}/build-desktop.ps1"],
+            "problemMatcher": []
+        },
+        {
+            "label": "Steam: Diagnose unknown counters",
+            "type": "process",
+            "command": "${workspaceFolder}/target/debug/idle-master-cli.exe",
+            "args": ["diagnose", "--desktop"],
+            "dependsOn": "Rust: Build Windows x64",
+            "problemMatcher": []
+        },
+        {
             "label": "Rust: Build Windows x64",
             "type": "process",
             "command": "pwsh",
