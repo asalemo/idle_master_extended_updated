@@ -1,11 +1,18 @@
 <script>
   import { Channel, invoke } from '@tauri-apps/api/core'
-  import { Layers, Play, Square, RefreshCw, Search, Activity, ListOrdered, ScanSearch, Clock3, CircleCheck, CircleAlert } from '@lucide/svelte'
+  import { QrCode, Layers, Play, Square, RefreshCw, Search, Activity, ListOrdered, ScanSearch, Clock3, CircleCheck, CircleAlert } from '@lucide/svelte'
 
   const windows=navigator.userAgent.includes('Windows')
-  let session='rust', token='', remember=false
+  let session='rust', token='', remember=false, qrReady=false
+  async function confirmQr(){
+    qrReady=false
+    try {
+      await invoke('confirm_qr')
+      log('Vérification de la session Steam…')
+    } catch {qrReady=true;log('Confirmation indisponible. Réessayez.',true)}
+  }
   function resetSession(){
-    token='';remember=false
+    token='';remember=false;qrReady=false
     invoke('clear_memory').catch(()=>log('Réinitialisation impossible',true))
     plan=null;games=[];history=[];query='';fault='';active=null;idle=0;drops=0;rate=null;gameRate=null
   }
@@ -24,6 +31,11 @@
     history = [{time:new Date().toLocaleTimeString('fr-FR'),message,warn},...history].slice(0,100)
   }
   function update(e) {
+    if(e.type==='qr_ready'){
+      qrReady=true
+      log('Scannez le QR code dans la fenêtre Steam, puis revenez ici.')
+      return
+    }
     if (e.type==='plan') {
       plan=e
       games=e.games
@@ -60,21 +72,23 @@
     if(job) return
     job=action; fault=''; stopping=false; active=null
     if(action==='run'){drops=0;rate=null;gameRate=null}
-    log(action==='diagnose'?'Vérification des badges individuels…':'Lecture des badges Steam…')
+    log(session==='qr'?'Ouverture de Steam Community…':action==='diagnose'?'Vérification des badges individuels…':'Lecture des badges Steam…')
     const events=new Channel()
     events.onmessage=update
     try {
       const pending=invoke('execute',{action,minutes:minutes || 120,events,session,token,remember})
       token=''
       await pending
-      if(session==='new' && !stopping) {session=remember?'rust':'memory';remember=false}
-      if(stopping && session==='new'){plan=null;games=[]}
+      if((session==='new'||session==='qr') && !stopping) {session=remember?'rust':'memory';remember=false}
+      if(stopping && (session==='new'||session==='qr')){plan=null;games=[]}
       log(stopping?'Arrêt demandé':action==='run'?'Passage terminé':'Analyse terminée')
     } catch(error) {
-      if(!fault) {fault=String(error);log(fault,true)}
+      if(session==='qr'||session==='new'){games=[];plan=null}
+      if(stopping) log('Connexion annulée')
+      else if(!fault) {fault=String(error);log(fault,true)}
     } finally {
       games=games.map(g=>g.status==='En cours'?{...g,status:'Arrêté'}:g)
-      active=null; job=''; stopping=false
+      active=null; job=''; stopping=false; qrReady=false
     }
   }
   async function stop(){
@@ -88,7 +102,8 @@
   <label style="margin-left:auto;margin-right:12px">Session Steam
     <select aria-label="Session Steam" bind:value={session} disabled={!!job} on:change={resetSession}>
       <option value="rust">Session mémorisée</option>
-      <option value="new">Nouvelle session</option>
+      <option value="qr">QR code Steam</option>
+      <option value="new">Saisie manuelle</option>
       {#if session==='memory'}<option value="memory">Session temporaire</option>{/if}
       {#if windows}<option value="desktop">Ancienne version C#</option>{/if}
     </select>
@@ -104,7 +119,15 @@
           {#each [3,15,30,60,120,240] as n}<option value={n}>{n<60?n+' min':n/60+' h'}</option>{/each}
         </select>
       </label>
-      <button disabled={!!job || (session==='new' && !token)} on:click={()=>run('preview')} class:primary={!plan}><RefreshCw size={16}/>{plan?'Actualiser':'Lire les badges'}</button>
+      {#if session==='qr'}
+        {#if qrReady}
+          <button class="primary" disabled={stopping} on:click={confirmQr}><CircleCheck size={16}/>Utiliser cette connexion</button>
+        {:else if !job}
+          <button class="primary" on:click={()=>run('preview')}><QrCode size={17}/>Ouvrir Steam</button>
+        {/if}
+      {:else}
+        <button disabled={!!job || (session==='new' && !token)} on:click={()=>run('preview')} class:primary={!plan}><RefreshCw size={16}/>{plan?'Actualiser':'Lire les badges'}</button>
+      {/if}
       {#if job}
         <button class="stop" disabled={stopping} on:click={stop}><Square size={15}/>Arrêter</button>
       {:else if plan}
@@ -112,7 +135,12 @@
       {/if}
     </div>
   </section>
-  {#if session==='new'}
+  {#if session==='qr'}
+    <section class="signin qr">
+      <label><input type="checkbox" disabled={!!job} bind:checked={remember}/>Mémoriser sur cet appareil</label>
+      <small>Steam Guard · 3 minutes pour confirmer</small>
+    </section>
+  {:else if session==='new'}
     <section class="signin">
       <label>steamLoginSecure
         <input aria-label="steamLoginSecure" type="password" maxlength="16384" autocomplete="off" spellcheck="false" disabled={!!job} bind:value={token}/>
@@ -144,8 +172,13 @@
           {/each}</tbody></table>
         {:else}
           <div class="empty"><Layers size={44} strokeWidth={1.4}/>
+            {#if session==='qr'}
+              <h3>{qrReady?'Validez sur votre téléphone':job?'Connexion en cours…':'Connexion par QR code'}</h3>
+              <p>{qrReady?'Vérifiez la demande dans Steam Guard. Après validation, revenez ici sans fermer Steam et cliquez sur « Utiliser cette connexion ».':'Ouvrez la page officielle de Steam dans une fenêtre privée. Scannez le QR code avec Steam Guard pour autoriser Idle Master à lire vos badges.'}</p>
+            {:else}
             <h3>{job?'Analyse en cours…':plan?'Aucun jeu à afficher':'Préparez votre file'}</h3>
-            <p>{query?'Modifiez votre recherche.':plan?'Seuls les jeux admissibles apparaissent ici.':'Choisissez « Nouvelle session » à la première utilisation. La lecture des badges ne lance aucun jeu.'}</p>
+            <p>{query?'Modifiez votre recherche.':plan?'Seuls les jeux admissibles apparaissent ici.':'Choisissez « QR code Steam » ou « Saisie manuelle » dans le menu Session Steam. Aucun jeu ne sera lancé.'}</p>
+            {/if}
           </div>
         {/if}
       </div>

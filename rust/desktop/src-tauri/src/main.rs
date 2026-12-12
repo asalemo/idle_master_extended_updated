@@ -1,4 +1,5 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
+mod qr;
 use serde_json::Value;
 use std::io::Write;
 use std::{
@@ -6,6 +7,7 @@ use std::{
     process::{ChildStdin, Command, Stdio},
     sync::Mutex,
 };
+use tauri::{Manager, WebviewWindow};
 use tauri::{State, ipc::Channel};
 use zeroize::Zeroizing;
 
@@ -18,14 +20,20 @@ struct Session {
 type Control = Mutex<Session>;
 
 #[tauri::command]
-fn stop(state: State<'_, Control>) {
+fn stop(window: WebviewWindow, state: State<'_, Control>) {
+    if qr::signal(&window, false).is_err() {
+        return;
+    }
     if let Ok(mut session) = state.lock() {
         session.pipe.take();
     }
 }
 
 #[tauri::command]
-fn clear_memory(state: State<'_, Control>) {
+fn clear_memory(window: WebviewWindow, state: State<'_, Control>) {
+    if qr::main_only(&window).is_err() {
+        return;
+    }
     if let Ok(mut session) = state.lock() {
         session.token.take();
     }
@@ -64,9 +72,21 @@ async fn execute(
     remember: bool,
     minutes: u16,
     events: Channel<Value>,
-    state: State<'_, Control>,
+    window: WebviewWindow,
 ) -> Result<(), String> {
-    let token = Zeroizing::new(token);
+    qr::main_only(&window)?;
+    let (session, token) = if session == "qr" {
+        if action != "preview" || !token.is_empty() || !(1..=1440).contains(&minutes) {
+            return Err("Requête QR invalide.".into());
+        }
+        (
+            "new".to_owned(),
+            qr::authorize(window.clone(), events.clone()).await?,
+        )
+    } else {
+        (session, Zeroizing::new(token))
+    };
+    let state = window.state::<Control>();
     let source = validate(&session, &action, remember, &token)?;
     let fresh = session == "new";
     let memory = session == "memory";
@@ -152,7 +172,21 @@ async fn execute(
 fn main() {
     tauri::Builder::default()
         .manage(Control::default())
-        .invoke_handler(tauri::generate_handler![execute, stop, clear_memory])
+        .manage(qr::Pending::default())
+        .on_window_event(|window, event| {
+            if window.label() == "main"
+                && matches!(event, tauri::WindowEvent::Destroyed)
+                && let Some(login) = window.get_webview_window("steam-sign-in")
+            {
+                let _ = login.destroy();
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            execute,
+            stop,
+            clear_memory,
+            qr::confirm_qr
+        ])
         .run(tauri::generate_context!())
         .expect("Desktop runtime failed");
 }

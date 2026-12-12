@@ -27,10 +27,21 @@ Build on the target OS with stable Rust, Node.js 22.12+ and npm. No C# applicati
 
 Launch `idle-master-desktop` (with the .exe suffix on Windows). This preview is unsigned. Native build tests do not establish that Steam will award cards or that a specific account works on every system.
 
-1. Choose **Nouvelle session** and enter your own Steam Community steamLoginSecure value locally. This is a sensitive session credential. Never send it in chat or enter a password here.
+1. Choose **QR code Steam** or **Saisie manuelle** from **Session Steam**. Manual mode accepts your own Steam Community steamLoginSecure value locally. Never share it or enter a Steam password in this field.
 2. Leave **Mémoriser sur cet appareil** unchecked for a temporary session. Switching away from this source clears the in-memory session. Saving requires an available system vault. No plaintext fallback is used.
-3. **Lire les badges** validates the session and previews the queue. **Vérifier les compteurs** checks unresolved badges individually. **Session mémorisée** uses the Rust vault. **Ancienne version C#** is an optional read-only source on Windows only.
+3. In manual mode use **Lire les badges**. For QR sign-in select **Ouvrir Steam** and follow the steps below. Both paths validate the Steam Community session and preview the queue. **Vérifier les compteurs** checks unresolved badges individually. **Session mémorisée** uses the Rust vault. **Ancienne version C#** is an optional read-only source on Windows only.
 4. **Démarrer** starts real Steam activity. **Arrêter** requests cancellation. In-flight requests can take up to 20 seconds to finish. Closing the dashboard closes the engine control pipe.
+
+### Steam Guard QR sign-in (experimental)
+
+The [official Steam Community page](https://steamcommunity.com/login/home/) displays the QR in a dedicated private webview. This needs Steam Guard Mobile Authenticator. No external browser profile is used. If Steam does not show a QR or your webview cannot complete sign-in, cancel and use manual mode.
+
+1. Select the storage preference before opening Steam. The default is temporary.
+2. Open Steam Guard in the Steam mobile app and scan only the code on the Steam page you just opened. Check the device and location before approving. Never share the QR.
+3. After the Steam page finishes redirecting, return to Idle Master **without closing the Steam window**. Click **Utiliser cette connexion** within three minutes. This authorizes the native engine to use that window's Steam Community session for the badge and privacy checks. The login window closes. No game starts.
+4. Closing the sign-in window, selecting **Arrêter**, or letting the timer expire cancels the pending login. Successful temporary sign-in lasts until switching sources or closing the dashboard. A remembered desktop session is written only after the preview succeeds.
+
+The QR is provided by Steam. Availability depends on Steam and the system webview. Offline tests simulate the dialog and cannot verify real mobile approval.
 
 Use `cargo run --locked -- forget` to remove the Rust vault entry. This does not revoke a Steam session. For an offline UI check run `node test-ui.mjs` in desktop after building, with Edge installed or BROWSER_CHANNEL set to chrome.
 
