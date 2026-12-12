@@ -157,11 +157,7 @@ fn read(client: &Client, id: u64, cookie: &HeaderValue, index: u32) -> Result<Pa
 }
 fn html(client: &Client, id: u64, cookie: &HeaderValue, path: String) -> Result<String> {
     let url = format!("https://steamcommunity.com/profiles/{id}/{path}");
-    let response = client
-        .get(url)
-        .header(COOKIE, cookie.clone())
-        .send()
-        .map_err(|_| "Steam Community request failed")?;
+    let response = crate::guard::request(|| client.get(&url).header(COOKIE, cookie.clone()))?;
     match response.status().as_u16() {
         200 => (),
         301..=399 | 401 | 403 => {

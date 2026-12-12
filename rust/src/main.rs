@@ -1,5 +1,6 @@
 mod activity;
 mod auth;
+mod guard;
 use auth::Source;
 mod badges;
 mod game;
@@ -154,7 +155,10 @@ fn run() -> Result<()> {
             auth::forget()?;
             println!("Rust session cleared.");
         }
-        Command::Test(id, duration) => game::test(id, duration)?,
+        Command::Test(id, duration) => {
+            let _lock = guard::exclusive()?;
+            game::test(id, duration)?
+        }
     }
     Ok(())
 }
