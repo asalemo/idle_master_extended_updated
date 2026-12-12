@@ -1,21 +1,25 @@
-# Idle Master Rust 2.0.0-beta.1
+# Idle Master Rust 2.0.0-beta.2
 
-[First run](GUIDE.md#english) · [Guide en français](GUIDE.md#français) · [Parser measurements](BENCHMARK.md)
+[First run](GUIDE.md#english) · [Guide en français](GUIDE.md#français) · [Performance and stability](BENCHMARK.md)
 
 Idle Master displays the Steam games with card drops left. Pick a cover, check the badge count and review the queue. The bar at the bottom follows the running game while you browse. It shows estimated drops and how long the count has stayed unchanged. **Diagnostics** explains interruptions. Steam alone determines card awards.
 
 ## Try the beta
 
-1. Download the matching artifact from a successful [Rust desktop checks run](https://github.com/asalemo/idle_master_extended_updated/actions/workflows/rust-desktop.yml?query=branch%3Arewrite%2Frust). GitHub retains the builds for 14 days. Extract the inner ZIP or tar.gz into a new folder. The SHA-256 file checks copy integrity.
-2. On Windows x64, open `idle-master-desktop.exe`. On macOS Apple Silicon, open `Idle Master.app`. On Linux x64, run `./idle-master-desktop` from the extracted directory. See [installation and platform notes](GUIDE.md#installation).
+1. Download the matching artifact from a successful [Rust desktop checks run](https://github.com/asalemo/idle_master_extended_updated/actions/workflows/rust-desktop.yml?query=branch%3Arewrite%2Frust). GitHub retains the builds for 14 days. Choose the installer or extract the inner ZIP or tar.gz into a new folder. The SHA-256 file checks copy integrity.
+2. Choose the Windows x64 MSI, Apple Silicon DMG or Ubuntu 24.04 x64 DEB. To run the portable version, open `idle-master-desktop.exe` on Windows, `Idle Master.app` on macOS or `./idle-master-desktop` on Linux. See [installation and platform notes](GUIDE.md#installation).
 3. Choose **Try without an account**. Set **3 min**, then choose **Simulate** to watch the offline rotation. The eight covers in simulation are original illustrations for fictional games. Reset the delay to **2 h** before normal use.
 4. Sign in only when ready for a live check. **Select only this game** and review the selection before **Start**. Browsing and reading badges start no game. Steam artwork requests use public AppIDs with credentials omitted. Disable them in Settings before connecting if preferred.
 
-The desktop supports French, English, German, Italian, Spanish and Portuguese. Rust runs independently of the older C# version. Windows and Linux builds are unsigned. The macOS application has an ad hoc signature and is not notarized. The beta requires testing on a live account before general release.
+The desktop supports French, English, German, Italian, Spanish, Portuguese, Simplified Chinese, Japanese, Korean and Russian. Switch languages in Settings. Libraries show up to 100 covers per page. Selection and search include all pages. Rust runs independently of the older C# version. Windows and Linux builds are unsigned. The macOS application has an ad hoc signature and is not notarized. The beta requires testing on a live account before general release.
+
+**Settings → Updates** checks the latest stable Rust release for the current system on GitHub. Automatic checks are opt-in, run at most once after a successful badge preview per app launch and never start in simulation. The update client sends no Steam data. This beta offers manual downloads only.
 
 ## Build and verify
 
 From this directory with the [native prerequisites](#standalone-desktop-preview), run `node build-native.mjs --release --verify`. This compiles both programs, checks synthetic queue recovery, packs and extracts the archive, and replays the extracted CLI's simulation in a headless browser. Install Edge or set `BROWSER_CHANNEL=chrome` for Chrome. The test intercepts network requests and substitutes the Tauri bridge. It does not automate the native Steam sign-in window. Use `idle-master-cli simulate` for a terminal simulation.
+
+Add `--installer` to create and inspect the native package. For Windows packaging, install the WiX build tool locally with `dotnet tool install wix --version 5.0.2 --tool-path target/wix`. Linux packaging uses dpkg-deb and desktop-file-utils. macOS packaging uses hdiutil and codesign. Run `node packaging/test.mjs` to check version consistency and the signing safeguards from a source checkout. Both portable and native packages include the offline guide. The [distribution notes](https://github.com/asalemo/idle_master_extended_updated/blob/rewrite/rust/rust/packaging/README.md) cover trusted builds.
 
 ## Optional queue recovery
 
@@ -131,6 +135,6 @@ Omit `--desktop` to use the Rust session or a masked prompt. The default timeout
 
 ### Handover and statistics
 
-After the worker exits, the queue waits three seconds before the next game. If the previous game is still detected, the pass stops. On Windows, detection combines Steam's Running registry values and the last 2 MB of the local game process log checked against live PIDs. It is best effort. Linux and macOS check Steam game process logs against live PIDs in standard installation locations. Already active candidates are skipped. The desktop pauses by default around detected unrelated activity. The CLI leaves unrelated games running. Detection may be incomplete with stale registry entries, log rollover or inaccessible processes.
+After the worker exits, the queue waits three seconds before the next game. If the previous game is still detected, the pass stops. On Windows, detection combines Steam's Running registry values and the last 2 MB of the local game process log checked against live PIDs. It is best effort. Linux and macOS check Steam game process logs against live PIDs in standard installation locations. Already active candidates are skipped. The desktop pauses by default around detected unrelated activity. Auto-resume keeps the active time already spent with an unchanged badge. A changed count resets the timer. The queue briefly reuses parsed AppID and PID pairs from unchanged process logs in memory. It still checks process liveness on every scan. The CLI leaves unrelated games running. Detection may be incomplete with stale registry entries, log rollover or inaccessible processes.
 
 Rates use observed decreases below each game's lowest confirmed remaining count divided by active hours. A temporary increase and return to the same value does not count twice. The session rate excludes scanning and handover time. Verify deliveries separately in your Steam inventory. No rate history is persisted.

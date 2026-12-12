@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, writeFileSync, readFileSync, mkdtempSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { createHash } from 'node:crypto'
-import { join, dirname, basename } from 'node:path'
+import { installer, checksum, packageVersions, signWindows } from './packaging/installer.mjs'
+import { join, dirname } from 'node:path'
 
 const root = dirname(fileURLToPath(import.meta.url))
 const desktop = join(root, 'desktop')
@@ -15,6 +15,24 @@ const { version, identifier } = JSON.parse(
   readFileSync(join(desktop, 'src-tauri/tauri.conf.json'), 'utf8'),
 )
 const release = process.argv.includes('--release')
+const makeInstaller = process.argv.includes('--installer')
+const sign = process.argv.includes('--sign')
+const notarize = process.argv.includes('--notarize')
+if ((makeInstaller || sign || notarize) && !release)
+  throw new Error('Use --release to package the application')
+if (
+  sign &&
+  (process.platform === 'win32'
+    ? !process.env.IDLE_WINDOWS_THUMBPRINT
+    : process.platform !== 'darwin' ||
+      !process.env.IDLE_MAC_IDENTITY?.startsWith('Developer ID Application: '))
+)
+  throw new Error('An existing signing identity is required for this platform')
+if (
+  notarize &&
+  (!sign || !makeInstaller || process.platform !== 'darwin' || !process.env.IDLE_NOTARY_PROFILE)
+)
+  throw new Error('Notarization requires an explicit signed DMG build and a keychain profile')
 const output = join(root, 'target', release ? 'beta' : 'native')
 mkdirSync(output, { recursive: true })
 function run(command, args, cwd = root) {
@@ -74,6 +92,9 @@ if (release) {
   ]
   for (const name of files.slice(3))
     copyFileSync(join(root, name === 'LICENSE' ? '..' : '.', name), join(output, name))
+  if (process.platform === 'win32' && sign) {
+    for (const name of files.slice(0, 2)) signWindows(root, join(output, name))
+  }
   const archive = '../IdleMaster-' + version + '-' + process.platform + '-' + process.arch
   if (process.platform === 'darwin') {
     // Keep the sidecar and Steamworks next to the executable for @loader_path.
@@ -96,15 +117,28 @@ if (release) {
   <key>CFBundleIdentifier</key><string>${identifier}</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${version.split('-')[0]}</string>
-  <key>CFBundleVersion</key><string>${version.split('-')[0]}</string>
+  <key>CFBundleVersion</key><string>${packageVersions(version).msi}</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>\n`,
     )
     run('plutil', ['-lint', join(contents, 'Info.plist')])
-    // Ad hoc signing only. A distribution certificate and notarization are separate.
+    // CI uses an ad hoc signature. Distribution builds require an explicit identity.
     for (const file of [join(bin, library), join(bin, 'idle-master-cli'), join(output, app)])
-      run('codesign', ['--force', '--sign', '-', '--timestamp=none', file])
+      run(
+        'codesign',
+        sign
+          ? [
+              '--force',
+              '--sign',
+              process.env.IDLE_MAC_IDENTITY,
+              '--timestamp',
+              '--options',
+              'runtime',
+              file,
+            ]
+          : ['--force', '--sign', '-', '--timestamp=none', file],
+      )
     run('codesign', ['--verify', '--deep', join(output, app)])
     run(join(bin, 'idle-master-cli'), ['--help'], bin)
     files.splice(0, 3, app)
@@ -123,9 +157,7 @@ if (release) {
   } else run('tar', ['-czf', archive + '.tar.gz', ...files], output)
   const extension = process.platform === 'win32' ? '.zip' : '.tar.gz'
   const asset = join(output, archive + extension)
-  const hash = createHash('sha256').update(readFileSync(asset)).digest('hex')
-  writeFileSync(asset + '.sha256', hash + '  ' + basename(asset) + '\n')
-  console.log('SHA256:', hash)
+  checksum(asset)
   if (process.argv.includes('--verify')) {
     // Test the extracted archive instead of relying on the build tree.
     const verify = mkdtempSync(join(root, 'target', 'verify-'))
@@ -139,6 +171,16 @@ if (release) {
     const binary = join(dir, 'idle-master-cli' + suffix)
     run(binary, ['--help'], dir)
     run(process.execPath, ['test-ui.mjs', binary], desktop)
+  }
+  if (makeInstaller) installer({ root, output, version, files, archive, sign, notarize })
+  // The updater needs a single application bundle. Guides stay in the manual download.
+  if (process.platform === 'darwin' && notarize && process.env.IDLE_UPDATE_PUBKEY?.trim()) {
+    const payload = join(output, archive + '.app.tar.gz')
+    run('tar', ['-czf', payload, 'Idle Master.app'], output)
+    const extracted = mkdtempSync(join(root, 'target', 'update-'))
+    run('tar', ['-xzf', payload, '-C', extracted])
+    run('codesign', ['--verify', '--deep', join(extracted, 'Idle Master.app')])
+    checksum(payload)
   }
 }
 console.log('Native build:', output)

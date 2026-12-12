@@ -32,10 +32,15 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libdbus-1-dev libssl-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y desktop-file-utils libdbus-1-dev libssl-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Install WiX in the build output directory
+        if: runner.os == 'Windows'
+        run: dotnet tool install wix --version 5.0.2 --tool-path target/wix
       - name: Install stable Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
       - run: rustup default stable
+      - name: Check installer versions and signing requirements
+        run: node packaging/test.mjs
       - name: Check formatting
         run: |
           cargo fmt --all -- --check
@@ -43,7 +48,13 @@ jobs:
       - name: Build, extract and test the desktop package with synthetic data
         env:
           BROWSER_CHANNEL: chrome
-        run: node build-native.mjs --release --verify
+        run: node build-native.mjs --release --verify --installer
+      - name: Test large libraries
+        env:
+          BROWSER_CHANNEL: chrome
+          BENCH_RUNS: '1'
+        run: node benchmark-library.mjs
+        working-directory: rust/desktop
       - name: Run offline tests
         run: |
           cargo test --locked
@@ -52,10 +63,10 @@ jobs:
         run: |
           cargo clippy --locked --all-targets -- -D warnings
           cargo clippy --locked --manifest-path desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
-      - name: Save tested beta archive
+      - name: Save tested portable and native packages
         uses: actions/upload-artifact@v4
         with:
           name: IdleMaster-beta-${{ matrix.os }}
-          path: rust/target/IdleMaster-2.0.0-beta.1-*
+          path: rust/target/IdleMaster-2.0.0-beta.2-*
           if-no-files-found: error
           retention-days: 14
