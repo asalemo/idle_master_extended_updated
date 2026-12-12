@@ -230,6 +230,7 @@ use std::{sync::atomic::Ordering, time::Instant};
 
 trait Engine {
     type Handle;
+    fn prepare(&self) {}
     fn public(&self, id: u32) -> Result<bool>;
     fn count(&self, id: u32) -> Result<Option<u32>>;
     fn launch(&self, id: u32) -> Result<Option<Self::Handle>>;
@@ -328,6 +329,7 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
             event(json!({"type":"skip","id":app,"reason":"active"}));
             continue;
         }
+        engine.prepare();
         let Some(mut cards) = engine.count(app)? else {
             event(json!({"type":"skip","id":app,"reason":"unknown"}));
             println!("AppID {app}: counter unavailable, skipped");
@@ -423,6 +425,80 @@ fn drive(engine: &impl Engine, queue: Plan, timeout: Duration) -> Result<()> {
     println!("Queue finished. Completed: {finished}. Stalled: {stalled}.");
     Ok(())
 }
+// Synthetic engine. No client, saved credentials, worker or network access.
+struct Demo {
+    clock: std::cell::Cell<Duration>,
+    start: std::cell::Cell<Duration>,
+    paced: bool,
+}
+impl Engine for Demo {
+    type Handle = ();
+    fn prepare(&self) {
+        self.start.set(self.clock.get());
+    }
+    fn public(&self, id: u32) -> Result<bool> {
+        Ok(id != 104)
+    }
+    fn count(&self, id: u32) -> Result<Option<u32>> {
+        let step = (self.clock.get() - self.start.get()).as_secs() / 30;
+        Ok(match id {
+            101 => Some(4),
+            102 => Some(5u32.saturating_sub(step as u32)),
+            103 => Some(6),
+            _ => None,
+        })
+    }
+    fn launch(&self, _: u32) -> Result<Option<()>> {
+        self.start.set(self.clock.get());
+        Ok(Some(()))
+    }
+    fn now(&self) -> Duration {
+        self.clock.get()
+    }
+    fn cancelled(&self) -> bool {
+        STOP.load(Ordering::Relaxed)
+    }
+    fn wait(&self, _: &mut (), delay: Duration) -> Result<bool> {
+        if self.paced && !delay.is_zero() {
+            for _ in 0..8 {
+                if self.cancelled() {
+                    return Ok(false);
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        }
+        self.clock.set(self.now() + delay);
+        Ok(!self.cancelled())
+    }
+}
+pub fn simulate(live: bool, minutes: u64, desktop: bool) -> Result<()> {
+    let demo = Demo {
+        clock: Default::default(),
+        start: Default::default(),
+        paced: desktop,
+    };
+    let queue = plan(
+        [
+            (101, Some(4)),
+            (102, Some(5)),
+            (103, Some(6)),
+            (104, Some(2)),
+            (105, None),
+            (106, Some(0)),
+        ]
+        .into_iter(),
+        &HashSet::from([104]),
+    );
+    let games:Vec<_>=queue.games.iter().map(|&(id,count)|json!({"id":id,"count":count,"name":match id {101=>"Solar Drift",102=>"Skyline Valley",_=>"Paper Trails"},"installed":id==101})).collect();
+    event(
+        json!({"type":"plan","games":games,"private":queue.hidden,"unknown":queue.unknown,"running":0,"excluded":0}),
+    );
+    if live {
+        drive(&demo, queue, Duration::from_secs(minutes * 60))?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -467,6 +543,27 @@ mod tests {
         assert_eq!(queue.games, [(2, 1), (5, 3)]);
     }
 
+    #[test]
+    fn large_library_and_virtual_day() {
+        let queue = plan(
+            (1..=10000).map(|id| (id, Some(id % 7))),
+            &HashSet::from([1, 2]),
+        );
+        assert_eq!(queue.games.len(), 10000 - 1428 - 2);
+        assert!(
+            queue
+                .games
+                .windows(2)
+                .all(|p| (p[0].1, p[0].0) < (p[1].1, p[1].0))
+        );
+        let demo = Demo {
+            clock: Default::default(),
+            start: Default::default(),
+            paced: false,
+        };
+        drive(&demo, games(&[101, 102]), Duration::from_secs(86400)).unwrap();
+        assert_eq!(demo.now().as_secs(), 86400 + 300);
+    }
     struct Handle(Rc<Cell<bool>>);
     impl Drop for Handle {
         fn drop(&mut self) {
