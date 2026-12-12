@@ -142,3 +142,63 @@ fn ignores_dead_and_removed_processes() {
     let log = "[x] AppID 1 adding PID 11\n[x] AppID 2 adding PID 12\n[x] AppID 3 adding PID 13\n[x] AppID 4 adding PID 14\n[x] Remove 2 from running list\n[x] AppID 3 no longer tracking PID 13, exit code 0";
     assert_eq!(tracked(log, |p| p != 14), BTreeSet::from([1]));
 }
+
+// Steam maintains the app index across library locations. Unknown stays distinct from absent.
+fn index(data: &str) -> Option<BTreeSet<u32>> {
+    let mut ids = BTreeSet::new();
+    let mut blocks = 0;
+    let mut inside = false;
+    let mut lines = data.lines().map(str::trim).filter(|l| !l.is_empty());
+    while let Some(line) = lines.next() {
+        if line == "\"apps\"" {
+            if inside || lines.next() != Some("{") {
+                return None;
+            }
+            blocks += 1;
+            inside = true;
+        } else if inside {
+            if line == "}" {
+                inside = false;
+                continue;
+            }
+            let mut fields = line.split_whitespace();
+            ids.insert(fields.next()?.trim_matches('"').parse().ok()?);
+            fields.next()?.trim_matches('"').parse::<u64>().ok()?;
+        }
+    }
+    (blocks > 0
+        && !inside
+        && data.trim_end().ends_with('}')
+        && data.matches('{').count() == data.matches('}').count())
+    .then_some(ids)
+}
+pub fn installed() -> Option<BTreeSet<u32>> {
+    #[cfg(windows)]
+    let roots = [std::path::PathBuf::from(
+        winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+            .open_subkey("Software\\Valve\\Steam")
+            .ok()?
+            .get_value::<String, _>("SteamPath")
+            .ok()?,
+    )];
+    #[cfg(target_os = "macos")]
+    let roots = [std::env::home_dir()?.join("Library/Application Support/Steam")];
+    #[cfg(target_os = "linux")]
+    let roots = [
+        ".local/share/Steam",
+        ".steam/steam",
+        ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+    ]
+    .map(|p| std::env::home_dir().unwrap_or_default().join(p));
+    roots
+        .into_iter()
+        .find_map(|p| index(&std::fs::read_to_string(p.join("steamapps/libraryfolders.vdf")).ok()?))
+}
+#[test]
+fn incomplete_index_is_unknown() {
+    assert!(index("\"apps\"\n{\n\"123\" \"45\"").is_none());
+    assert_eq!(
+        index("\"apps\"\n{\n\"123\" \"45\"\n}\n\"apps\"\n{\n\"456\" \"0\"\n}"),
+        Some(BTreeSet::from([123, 456]))
+    );
+}
