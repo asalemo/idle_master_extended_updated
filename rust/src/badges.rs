@@ -9,9 +9,9 @@ use scraper::{Html, Selector};
 use std::{collections::BTreeMap, io::Read, time::Duration};
 
 #[derive(Debug, PartialEq)]
-struct Badge {
+pub struct Badge {
     title: String,
-    remaining: Option<u32>,
+    pub remaining: Option<u32>,
 }
 
 #[derive(Default)]
@@ -129,10 +129,19 @@ fn badge_redirect(url: &Url) -> bool {
     }
     matches!(url.path().trim_matches('/').split('/').collect::<Vec<_>>().as_slice(),
         ["id" | "profiles", name, "badges"] if !name.is_empty())
+        || matches!(url.path().trim_matches('/').split('/').collect::<Vec<_>>().as_slice(),["id"|"profiles",name,"gamecards",app] if !name.is_empty() && app.parse::<u32>().is_ok())
 }
 
 fn read(client: &Client, id: u64, cookie: &HeaderValue, index: u32) -> Result<Page> {
-    let url = format!("https://steamcommunity.com/profiles/{id}/badges/?l=english&p={index}");
+    parse(&html(
+        client,
+        id,
+        cookie,
+        format!("badges/?l=english&p={index}"),
+    )?)
+}
+fn html(client: &Client, id: u64, cookie: &HeaderValue, path: String) -> Result<String> {
+    let url = format!("https://steamcommunity.com/profiles/{id}/{path}");
     let response = client
         .get(url)
         .header(COOKIE, cookie.clone())
@@ -164,15 +173,34 @@ fn read(client: &Client, id: u64, cookie: &HeaderValue, index: u32) -> Result<Pa
     if !signed_in {
         return Err("Steam Community did not confirm the signed-in account");
     }
-    parse(&body)
+    Ok(body)
 }
 
-pub fn fetch(
+pub struct Web {
+    pub id: u64,
+    pub cookie: HeaderValue,
+    client: Client,
+}
+impl Web {
+    pub fn count(&self, app: u32) -> Result<Option<u32>> {
+        let body = html(
+            &self.client,
+            self.id,
+            &self.cookie,
+            format!("gamecards/{app}/?l=english"),
+        )?;
+        let doc = Html::parse_document(&body);
+        let sel=Selector::parse(".badge_title_stats_content .progress_info_bold, .badge_title_stats .progress_info_bold").unwrap();
+        Ok(doc
+            .select(&sel)
+            .find_map(|el| remaining(&el.text().collect::<String>())))
+    }
+}
+pub fn scan(
     check_only: bool,
     source: crate::auth::Source,
     remember: bool,
-    summary: bool,
-) -> Result<()> {
+) -> Result<(Web, BTreeMap<u32, Badge>, u32)> {
     let value = crate::auth::obtain(source)?;
     let (id, cookie) = session(&value)?;
     let client = Client::builder()
@@ -193,11 +221,9 @@ pub fn fetch(
     }
     drop(value);
     println!("Steam Community authenticated. First badge page readable.");
-    if check_only {
-        return Ok(());
-    }
+
     let mut index = 1;
-    while index < page.last {
+    while !check_only && index < page.last {
         if index >= 500 {
             return Err("Pagination limit reached. Results incomplete.");
         }
@@ -207,11 +233,23 @@ pub fn fetch(
         page.last = page.last.max(next.last);
         page.games.extend(next.games);
     }
+    Ok((Web { id, cookie, client }, page.games, index))
+}
+pub fn fetch(
+    check_only: bool,
+    source: crate::auth::Source,
+    remember: bool,
+    summary: bool,
+) -> Result<()> {
+    let (_, items, index) = scan(check_only, source, remember)?;
+    if check_only {
+        return Ok(());
+    }
     let mut total = 0u64;
     let mut unknown = 0;
     let mut eligible = 0;
-    let games = page.games.len();
-    for (app, game) in page.games {
+    let games = items.len();
+    for (app, game) in items {
         match game.remaining {
             Some(0) => continue,
             Some(n) => {

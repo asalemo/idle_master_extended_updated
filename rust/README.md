@@ -45,3 +45,21 @@ Use a signed-in Steam desktop client. Stop other idlers before testing. Run `car
 The command initializes Steamworks for one AppID, checks the license, connection and reported AppID, and pumps callbacks until timeout (1–900 seconds, default 60), Ctrl+C or disconnection. It does not start the game's executable. Steamworks initialization alone does not confirm playtime credit or a card drop. Compare the badge before and after separately.
 
 Offline tests use synthetic HTML and simulated timing and connection states. They do not authenticate or start a Steam session.
+
+## Queue
+
+Preview is read-only. It checks Steam privacy, reports aggregate counts and compares the first candidate with its individual badge. Use the same signed-in Steam desktop account as the web session and stop other idlers before running a live queue. The CLI does not stop existing games or the C# application.
+
+```powershell
+.\target\debug\idle-master-cli.exe queue --desktop
+# Live activity, one game at a time. Stop with Ctrl+C.
+.\target\debug\idle-master-cli.exe queue --desktop --run --minutes 3
+```
+
+Omit `--desktop` to use the Rust session or a masked prompt. The default timeout is 120 minutes (range 1–1440). A short timeout tests rotation and does not predict when Steam will award a card.
+
+- Start with the fewest confirmed remaining drops, breaking ties by AppID. Exclude private games, unknown counters and completed badges.
+- Read the individual badge before each launch. Check privacy before starting and on each poll. A privacy or network error stops the pass. A missing counter or unconfirmed license skips the game.
+- A separate Steamworks worker checks the desktop account, AppID, connection and license. Each worker exits before the next game starts. Steam activity may be visible.
+- Poll every third of the timeout, between 30 seconds and five minutes. Any confirmed change resets the timer. Zero completes the game. A confirmed unchanged count at the deadline marks it stalled for this pass only. Request latency can delay detection.
+- Timings and counters are printed to the console. No queue history is saved. The pass exits after the initial list, including when all games stall. Run again for a fresh scan.
