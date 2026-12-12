@@ -26,6 +26,7 @@
     Clock3,
     Gamepad2,
     ArrowRight,
+    ChevronLeft,
   } from '@lucide/svelte'
   import Art from './Art.svelte'
   import Mark from './Mark.svelte'
@@ -54,6 +55,50 @@
     offer = [],
     restored = false
   let artwork = true
+  let autoUpdates = false,
+    autoChecked = false,
+    updateChecking = false,
+    release = null,
+    updateStatus = '',
+    confirmInstall = false
+  async function checkUpdates() {
+    if (session === 'demo' || updateChecking || job === 'install') return
+    updateChecking = true
+    confirmInstall = false
+    release = null
+    updateStatus = 'checkingUpdates'
+    try {
+      release = await invoke('check_update')
+      updateStatus = release ? '' : 'noUpdates'
+    } catch {
+      updateStatus = 'updateFailed'
+    } finally {
+      updateChecking = false
+    }
+  }
+  async function openReleases() {
+    if (session === 'demo') return
+    try {
+      await invoke('open_releases')
+    } catch {
+      updateStatus = 'updateFailed'
+    }
+  }
+  async function installUpdate() {
+    if (job || session === 'demo' || !confirmInstall || !release?.installable) return
+    confirmInstall = false
+    job = 'install'
+    updateStatus = 'installing'
+    try {
+      await invoke('install_update', { version: release.version })
+      release = null
+      updateStatus = 'installedUpdate'
+    } catch {
+      updateStatus = 'updateFailed'
+    } finally {
+      job = ''
+    }
+  }
   let language = 'fr',
     minutes = 120,
     pause = true,
@@ -61,6 +106,7 @@
   try {
     const saved = JSON.parse(localStorage.getItem('preferences') || '{}')
     artwork = saved.artwork !== false
+    autoUpdates = saved.autoUpdates === true
     saveDemo = saved.saveDemo === true
     saveSteam = saved.saveSteam === true
     language = Object.hasOwn(languages, saved.language)
@@ -78,7 +124,7 @@
     try {
       localStorage.setItem(
         'preferences',
-        JSON.stringify({ language, minutes, pause, sort, saveDemo, saveSteam, artwork }),
+        JSON.stringify({ language, minutes, pause, sort, saveDemo, saveSteam, artwork, autoUpdates }),
       )
     } catch {}
   }
@@ -86,12 +132,13 @@
     token = '',
     remember = false,
     qrReady = false
+  const pageSize = 100
   let plan = null,
     games = [],
     history = [],
     query = '',
     filter = 'all',
-    limit = 100,
+    pageIndex = 0,
     view = 'library'
   let job = '',
     stopping = false,
@@ -121,11 +168,15 @@
     ['stats', ChartColumn],
     ['diag', Activity],
   ]
-  function duration(s) {
+  function duration(s, locale) {
     if (s == null) return '—'
     const h = Math.floor(s / 3600),
       m = Math.floor(s / 60) % 60
-    return [h && h + ' h', m && m + ' min', ((!h && !m) || s % 60) && (s % 60) + ' s']
+    return [
+      h && h + ' ' + locale.hour,
+      m && m + ' ' + locale.minute,
+      ((!h && !m) || s % 60) && (s % 60) + ' ' + locale.second,
+    ]
       .filter(Boolean)
       .join(' ')
   }
@@ -155,14 +206,33 @@
     )
   }
   $: ordered = restored || job === 'run' ? games : rank(games, sort, pin, results)
-  $: inspected = visible.find((g) => g.id === (focused ?? active)) || visible[0]
+  $: inspected = pageGames.find((g) => g.id === (focused ?? active)) || pageGames[0]
   $: positions = new Map(selected.map((g, i) => [g.id, i + 1]))
   $: selected = ordered.filter((g) => g.count > 0 && !excluded.has(g.id))
-  $: visible = ordered.filter(
-    (g) =>
-      (filter === 'all' || g.installed === (filter === 'installed')) &&
-      (g.name + ' ' + g.id).toLowerCase().includes(query.trim().toLowerCase()),
-  )
+  $: searchTerm = query.trim().toLowerCase()
+  $: visible =
+    filter === 'all' && !searchTerm
+      ? ordered
+      : ordered.filter(
+          (g) =>
+            (filter === 'all' || g.installed === (filter === 'installed')) &&
+            (!searchTerm || (g.name + ' ' + g.id).toLowerCase().includes(searchTerm)),
+        )
+  $: lastPage = Math.max(0, Math.ceil(visible.length / pageSize) - 1)
+  $: pageNumber = Math.min(pageIndex, lastPage)
+  $: pageGames = visible.slice(pageNumber * pageSize, (pageNumber + 1) * pageSize)
+  function changePage(page) {
+    pageIndex = Math.max(0, Math.min(lastPage, page))
+    focused = visible[pageIndex * pageSize]?.id ?? null
+    if (collection) collection.scrollTop = 0
+  }
+  function prioritize(id) {
+    pin = pin === id ? null : id
+    focused = id
+    const list = rank(visible, sort, pin, results)
+    pageIndex = Math.max(0, Math.floor(list.findIndex((g) => g.id === id) / pageSize))
+    if (collection) collection.scrollTop = 0
+  }
   $: total = selected.reduce((sum, g) => sum + g.count, 0)
   $: issue = fault || (paused ? t.pausedReason : lastIssue)
   $: busy = job === 'run'
@@ -171,6 +241,8 @@
   $: canRecover = demo || session === 'rust'
   $: enabled = demo ? saveDemo : session === 'rust' && saveSteam
   function browse(name) {
+    if (job === 'install') return
+    confirmInstall = false
     view = name
     confirmForget = false
     notice = ''
@@ -183,7 +255,7 @@
   function clearFilters() {
     filter = 'all'
     query = ''
-    limit = 100
+    pageIndex = 0
     if (collection) collection.scrollTop = 0
   }
   function only(id) {
@@ -194,14 +266,16 @@
     focused = null
     view = 'library'
     const index = ordered.findIndex((g) => g.id === active)
-    limit = Math.max(limit, index + 1)
+    pageIndex = Math.max(0, Math.floor(index / pageSize))
     requestAnimationFrame(() =>
-      document.querySelector('.shelf .selected')?.scrollIntoView({ block: 'nearest' }),
+      document.querySelector('.shelf .selected, .queue .live')?.scrollIntoView({ block: 'nearest' }),
     )
   }
   function keys(e) {
+    if (job === 'install') return
     if (e.key === 'Escape') {
-      if (confirmForget) confirmForget = false
+      if (confirmInstall) confirmInstall = false
+      else if (confirmForget) confirmForget = false
       else if (query) clearFilters()
       else if (view !== 'library') browse('library')
     }
@@ -246,7 +320,7 @@
     games = pending
     filter = 'all'
     query = ''
-    limit = 100
+    pageIndex = 0
     excluded = new Set()
     pin = null
     focused = pending[0].id
@@ -291,12 +365,22 @@
   }
   function log(message, warn = false) {
     if (view === 'settings' && !['run', 'preview', 'diagnose'].includes(job)) notice = message
-    history = [{ time: new Date().toLocaleTimeString(language), message, warn }, ...history].slice(
-      0,
-      100,
-    )
+    history = [
+      {
+        time: new Date().toLocaleTimeString(language, {
+          hourCycle: 'h23',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }),
+        message,
+        warn,
+      },
+      ...history,
+    ].slice(0, 100)
   }
   function resetSession() {
+    confirmInstall = false
     errorCode = ''
     offer = []
     restored = false
@@ -324,7 +408,7 @@
     pin = null
     excluded = new Set()
     view = 'library'
-    limit = 100
+    pageIndex = 0
     invoke('clear_memory').catch(() => log(t.failed, true))
   }
   function toggle(id) {
@@ -373,7 +457,7 @@
       fault = t[e.code] || t.failed
       log(fault, true)
     }
-    if (e.type === 'retry') log(t.retry + ' · ' + e.seconds + ' s', true)
+    if (e.type === 'retry') log(t.retry + ' · ' + e.seconds + ' ' + t.second, true)
     if (e.type === 'paused') {
       paused = true
       log(t.pausedReason, true)
@@ -396,38 +480,45 @@
     if (e.type === 'mismatch')
       log(t.mismatch + ' · ' + game.name + ' · ' + e.expected + ' → ' + e.count, true)
     if (e.type === 'started') {
-      if (focused === null && view === 'library' && !query && filter === 'all') {
-        limit = Math.max(limit, games.indexOf(game) + 1)
+      if (focused === null && !query && filter === 'all') {
+        pageIndex = Math.floor(games.indexOf(game) / pageSize)
         requestAnimationFrame(() =>
-          document.querySelector('.shelf .selected')?.scrollIntoView({ block: 'nearest' }),
+          document
+            .querySelector('.shelf .selected, .queue .live')
+            ?.scrollIntoView({ block: 'nearest' }),
         )
       }
       active = e.id
-      idle = 0
+      idle = e.idle ?? 0
       lastCheck = ''
       game.status = 'playing'
       skipping = false
       log(t.playing + ' · ' + game.name)
     }
     if (e.type === 'reading') {
-      lastCheck = new Date().toLocaleTimeString(language)
+      lastCheck = new Date().toLocaleTimeString(language, {
+        hourCycle: 'h23',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })
       idle = e.idle
       drops = e.drops
       rate = e.rate
       results[e.id] = { rate: e.gameRate, earned: e.earned ?? 0, name: game.name, stalled: false }
       const reading =
         game.count === e.count
-          ? e.count + ' · ' + duration(idle) + ' ' + t.idle
+          ? e.count + ' · ' + duration(idle, t) + ' ' + t.idle
           : game.count + ' → ' + e.count
       log(game.name + ' · ' + reading)
       if (!e.count) game.status = 'done'
     }
     if (e.count != null) game.count = e.count
     if (e.type === 'stalled') {
-      lastIssue = game.name + ' · ' + duration(idle) + ' · ' + t.stale
+      lastIssue = game.name + ' · ' + duration(idle, t) + ' · ' + t.stale
       game.status = 'stalled'
       results[e.id] = { ...results[e.id], stalled: true }
-      log(game.name + ' · ' + t.stalled + ' · ' + duration(idle), true)
+      log(game.name + ' · ' + t.stalled + ' · ' + duration(idle, t), true)
     }
     if (e.type === 'skip') {
       game.status = reasons[e.reason] || 'skipped'
@@ -457,6 +548,7 @@
     offer = []
     restored = false
     job = action
+    confirmInstall = false
     fault = ''
     stopping = false
     active = null
@@ -493,6 +585,18 @@
       })
       token = ''
       await pending
+      if (
+        action === 'preview' &&
+        plan &&
+        session !== 'demo' &&
+        autoUpdates &&
+        !autoChecked &&
+        !stopping &&
+        !fault
+      ) {
+        autoChecked = true
+        void checkUpdates()
+      }
       if ((session === 'new' || session === 'qr') && !stopping) {
         session = remember ? 'rust' : 'memory'
         remember = false
@@ -593,9 +697,7 @@
   <label class="rotation" title={t.rotationHelp}
     ><Clock3 size={16} />
     <select aria-label={t.rotation} bind:value={minutes} disabled={!!job}>
-      {#each [3, 15, 30, 60, 120, 240] as n}<option value={n}
-          >{n < 60 ? n + ' min' : n / 60 + ' h'}</option
-        >{/each}
+      {#each [3, 15, 30, 60, 120, 240] as n}<option value={n}>{duration(n * 60, t)}</option>{/each}
     </select></label
   >
 {/snippet}
@@ -660,12 +762,47 @@
       {/if}
     {/if}
     <div class="setting">
-      <span>Idle Master · 2.0.0-beta.1</span>
+      <span>Idle Master · 2.0.0-beta.2</span>
       {#if !missing.length}<button disabled={checking || !!job} on:click={() => checkFiles(true)}
           >{t.files}</button
         >{/if}
     </div>
     {#if notice}<p role="status">{notice}</p>{/if}
+    <h3 class="update-title">{t.updates}</h3>
+    <label class="setting">
+      <span>{t.autoUpdates}<small>{t.updateHint}</small></span>
+      <input type="checkbox" class="switch" aria-label={t.autoUpdates} bind:checked={autoUpdates} />
+    </label>
+    <div class="update-actions">
+      <button disabled={demo || updateChecking || job === 'install'} on:click={checkUpdates}
+        >{t.checkUpdates}</button
+      >
+      {#if !demo && (release || updateStatus === 'updateFailed')}
+        <button disabled={job === 'install'} on:click={openReleases}>{t.viewRelease}</button>
+      {/if}
+    </div>
+    <div role="status" class="update-result">
+      {#if demo}{t.updateOffline}
+      {:else}
+        {#if release}<strong>{t.available} · {release.version}</strong>{/if}
+        {#if updateStatus}<p>{t[updateStatus]}</p>{/if}
+      {/if}
+    </div>
+    {#if !demo && release?.installable && job !== 'install'}
+      {#if confirmInstall}
+        <div class="update-actions">
+          <span>{t.installConfirm}</span>
+          <button on:click={() => (confirmInstall = false)}>{t.cancelAction}</button>
+          <button class="primary" disabled={!!job} on:click={installUpdate}
+            >{t.applyUpdate} {release.version}</button
+          >
+        </div>
+      {:else}
+        <button disabled={!!job} on:click={() => (confirmInstall = true)}
+          >{t.applyUpdate} {release.version}</button
+        >
+      {/if}
+    {/if}
   </section>
 {/snippet}
 
@@ -785,12 +922,18 @@
           <button
             class="quiet"
             class:chosen={view === 'settings'}
-            title={t.settings}
+            disabled={job === 'install'}
+            title={!demo && release ? t.available + ' · ' + release.version : t.settings}
             aria-label={t.settings}
-            on:click={() => browse(view === 'settings' ? 'library' : 'settings')}><Settings /></button
+            on:click={() => browse(view === 'settings' ? 'library' : 'settings')}
+            ><Settings />{#if !demo && release}<i class="attention"></i><span class="sr"
+                >{t.available} {release.version}</span
+              >{/if}</button
           >
         </div>
-      {:else}<button on:click={() => browse('library')}><ArrowLeft />{t.back}</button>{/if}
+      {:else}<button disabled={job === 'install'} on:click={() => browse('library')}
+          ><ArrowLeft />{t.back}</button
+        >{/if}
     </header>
     {@render warning()}
     {#if issue && view !== 'diag'}
@@ -857,7 +1000,7 @@
             </div>
             <div>
               <dt>{t.eta}</dt>
-              <dd>{rate > 0 && drops >= 3 ? num(total / rate, language) + ' h' : '—'}</dd>
+              <dd>{rate > 0 && drops >= 3 ? num(total / rate, language) + ' ' + t.hour : '—'}</dd>
             </div>
           </dl>
           {#if Object.keys(results).length}
@@ -886,15 +1029,34 @@
                 <b>{num(total, language)}</b>
               </p>
             </div>
-            {#if !job}
-              <button
-                class="refresh"
-                title={t.refresh}
-                aria-label={t.refresh}
-                disabled={unavailable}
-                on:click={() => run('preview')}><RefreshCw /></button
-              >
-            {/if}
+            <div class="pager">
+              {#if lastPage > 0}
+                <button
+                  class="quiet"
+                  title={t.previousPage}
+                  aria-label={t.previousPage}
+                  disabled={pageNumber === 0}
+                  on:click={() => changePage(pageNumber - 1)}><ChevronLeft size={17} /></button
+                >
+                <span role="status">{pageNumber + 1} / {lastPage + 1}</span>
+                <button
+                  class="quiet"
+                  title={t.nextPage}
+                  aria-label={t.nextPage}
+                  disabled={pageNumber === lastPage}
+                  on:click={() => changePage(pageNumber + 1)}><ChevronRight size={17} /></button
+                >
+              {/if}
+              {#if !job}
+                <button
+                  class="refresh"
+                  title={t.refresh}
+                  aria-label={t.refresh}
+                  disabled={unavailable}
+                  on:click={() => run('preview')}><RefreshCw /></button
+                >
+              {/if}
+            </div>
           </div>
           <div class="filters">
             <label class="search"
@@ -905,7 +1067,7 @@
                 placeholder={t.search}
                 bind:value={query}
                 on:input={() => {
-                  limit = 80
+                  pageIndex = 0
                   collection.scrollTop = 0
                 }}
               /></label
@@ -914,7 +1076,7 @@
               aria-label={t.install}
               bind:value={filter}
               on:change={() => {
-                limit = 80
+                pageIndex = 0
                 collection.scrollTop = 0
               }}
             >
@@ -926,7 +1088,12 @@
                 aria-label={t.sort}
                 title={t.sort}
                 bind:value={sort}
-                on:change={() => (pin = null)}
+                on:change={() => {
+                  pin = null
+                  focused = null
+                  pageIndex = 0
+                  if (collection) collection.scrollTop = 0
+                }}
                 >{#each ['few', 'most', 'smart'] as mode}<option value={mode}>{t[mode]}</option
                   >{/each}</select
               >
@@ -958,7 +1125,7 @@
               </div>
             {:else if view === 'library'}
               <div class="shelf">
-                {#each visible.slice(0, limit) as g (g.id)}
+                {#each pageGames as g (g.id)}
                   <button
                     class="book"
                     class:selected={inspected?.id === g.id}
@@ -992,7 +1159,7 @@
                   ></thead
                 >
                 <tbody>
-                  {#each visible.slice(0, limit) as g (g.id)}
+                  {#each pageGames as g (g.id)}
                     <tr class:live={active === g.id} class:muted={excluded.has(g.id)}>
                       <td>{positions.get(g.id) ?? '—'}</td>
                       <td
@@ -1017,8 +1184,7 @@
                                 class:chosen={pin === g.id}
                                 title={pin === g.id ? t.unpin : t.first}
                                 aria-label={(pin === g.id ? t.unpin : t.first) + ' ' + g.name}
-                                on:click={() => (pin = pin === g.id ? null : g.id)}
-                                ><ArrowUpToLine /></button
+                                on:click={() => prioritize(g.id)}><ArrowUpToLine /></button
                               >{/if}
                             <button
                               class="quiet"
@@ -1035,9 +1201,6 @@
                 </tbody>
               </table>
             {/if}
-            {#if limit < visible.length}<button class="more" on:click={() => (limit += 80)}
-                >{t.more}</button
-              >{/if}
           </div>
         </section>
         {#if view === 'library' && inspected}
@@ -1076,7 +1239,7 @@
                   <div class="options">
                     {#if !excluded.has(g.id)}<button
                         class:chosen={pin === g.id}
-                        on:click={() => (pin = pin === g.id ? null : g.id)}
+                        on:click={() => prioritize(g.id)}
                         ><ArrowUpToLine />{pin === g.id ? t.unpin : t.first}</button
                       >{/if}
                     <button on:click={() => only(g.id)}><Gamepad2 />{t.only}</button>
@@ -1125,7 +1288,9 @@
                     : busy
                       ? t.wait
                       : job
-                        ? t.loading
+                        ? job === 'install'
+                          ? t.installing
+                          : t.loading
                         : finished
                           ? t.finished
                           : demo
@@ -1137,14 +1302,14 @@
                   ? scan.index + ' / ' + scan.pages
                   : demo
                     ? t.demoHint
-                    : t.rotation + ' · ' + duration(minutes * 60)}</small
+                    : t.rotation + ' · ' + duration(minutes * 60, t)}</small
               >
             </div>
           {/if}
         </div>
         {#if current}
           <div class="timer">
-            <div><span>{duration(idle)} {t.idle}</span><span>{duration(minutes * 60)}</span></div>
+            <div><span>{duration(idle, t)} {t.idle}</span><span>{duration(minutes * 60, t)}</span></div>
             <progress aria-label={t.rotation} value={idle} max={minutes * 60}></progress>
           </div>
         {:else if !job}
@@ -1162,7 +1327,7 @@
             {#if active}<button disabled={stopping || skipping} on:click={skip}
                 ><SkipForward />{t.skip}</button
               >{/if}
-            {#if !['discard', 'forget'].includes(job)}<button
+            {#if !['discard', 'forget', 'install'].includes(job)}<button
                 class="stop"
                 disabled={stopping}
                 on:click={stop}><Square size={15} fill="currentColor" />{t.stop}</button

@@ -1,6 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 mod preflight;
 mod qr;
+mod updates;
 use serde_json::Value;
 use std::io::Write;
 use std::{
@@ -217,7 +218,10 @@ async fn execute(
 }
 
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(any(windows, target_os = "macos"))]
+    let builder = updates::configure(builder);
+    builder
         .manage(Control::default())
         .manage(qr::Pending::default())
         .on_window_event(|window, event| {
@@ -231,6 +235,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             execute,
             preflight::check_files,
+            updates::check_update,
+            updates::open_releases,
+            updates::install_update,
             skip,
             stop,
             clear_memory,

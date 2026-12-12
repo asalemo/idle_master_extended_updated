@@ -7,6 +7,13 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { texts } from './src/i18n.js'
 
+assert.equal(Object.keys(texts).length, 10)
+for (const [lang, copy] of Object.entries(texts)) {
+  assert.deepEqual(Object.keys(copy).sort(), Object.keys(texts.en).sort(), lang)
+  for (const [key, text] of Object.entries(copy))
+    assert.ok(typeof text === 'string' && text.trim(), lang + '.' + key)
+}
+
 // Keep stdin open until the simulated worker has rotated and observed a drop.
 async function rotationEvents(binary) {
   const child = spawn(binary, ['__desktop', 'run', '3', 'demo'], { windowsHide: true, timeout: 20000 })
@@ -59,6 +66,19 @@ try {
       unregisterCallback: () => {},
       invoke: async (cmd, args) => {
         if (cmd === 'check_files') return window.missing || []
+        if (cmd === 'check_update') {
+          window.checked = (window.checked || 0) + 1
+          if (window.failCheck) throw new Error('test failure')
+          return window.release || null
+        }
+        if (cmd === 'open_releases') {
+          window.opened = true
+          return
+        }
+        if (cmd === 'install_update') {
+          window.installed = args.version
+          return
+        }
         if (cmd === 'skip') {
           window.skipped = args.id
           return
@@ -201,6 +221,56 @@ try {
   }
   await button('Essayer sans compte').waitFor()
   await capture('welcome')
+  const fr = texts.fr
+  await click(fr.settings)
+  const auto = page.getByLabel(fr.autoUpdates, { exact: true })
+  assert.equal(await auto.isChecked(), false)
+  assert.equal(await page.evaluate(() => window.checked), undefined)
+  await click(fr.checkUpdates)
+  await page.getByText(fr.noUpdates).waitFor()
+  await page.evaluate(() => (window.failCheck = true))
+  await click(fr.checkUpdates)
+  await page.getByText(fr.updateFailed).waitFor()
+  await page.evaluate(() => {
+    window.failCheck = false
+    window.release = { version: '2.0.0', installable: false }
+  })
+  await click(fr.checkUpdates)
+  await page.getByText(fr.available + ' · 2.0.0').waitFor()
+  assert.equal(await button(fr.applyUpdate + ' 2.0.0').count(), 0)
+  await click(fr.viewRelease)
+  assert.ok(await page.evaluate(() => window.opened))
+  await page.evaluate(() => (window.release.installable = true))
+  await click(fr.checkUpdates)
+  const install = fr.applyUpdate + ' 2.0.0'
+  await click(install)
+  await page.getByText(fr.installConfirm).waitFor()
+  await audit('update confirmation')
+  await click(fr.cancelAction)
+  assert.equal(await page.evaluate(() => window.installed), undefined)
+  await click(install)
+  await click(install)
+  assert.equal(await page.evaluate(() => window.installed), '2.0.0')
+  await page.getByLabel(fr.artwork).uncheck()
+  await auto.check()
+  await page.reload()
+  await click(fr.tryDemo)
+  await click(fr.settings)
+  assert.ok(await button(fr.checkUpdates).isDisabled())
+  assert.equal(await page.evaluate(() => window.checked), undefined)
+  await changeSession.click()
+  await source.selectOption('rust')
+  await click(fr.read)
+  await shelf.first().waitFor()
+  await click(fr.refresh)
+  assert.equal(await page.evaluate(() => window.checked), 1)
+  await click(fr.settings)
+  await auto.uncheck()
+  await page.getByLabel(fr.artwork).check()
+  await changeSession.click()
+  await page.reload()
+  await button(fr.tryDemo).waitFor()
+  console.log('Update checks passed with isolated fixtures')
   await fits(780, 550)
   await capture('welcome-small')
   await fits(1200, 820)
@@ -262,6 +332,13 @@ try {
     .getByRole('log')
     .getByText(/Skyline Valley.*Bloqué/)
     .waitFor()
+  await page.evaluate(() => {
+    window.emit({ type: 'skip', id: 103, reason: 'paused' })
+    window.emit({ type: 'paused' })
+    window.emit({ type: 'resumed' })
+    window.emit({ type: 'started', id: 103, count: 6, idle: 60 })
+  })
+  assert.match(await page.locator('.timer').innerText(), /1 min sans changement/)
   await page.evaluate(() => window.emit({ type: 'skip', id: 103, reason: 'private' }))
   assert.doesNotMatch(await page.getByRole('log').innerText(), /Paper Trails/)
   await click('Arrêter')
@@ -390,7 +467,7 @@ try {
   assert.equal(await page.evaluate(() => window.discardSource), 'demo')
   await resumeSetting.uncheck()
   await page.waitForFunction(() => JSON.parse(localStorage.preferences).saveDemo === false)
-  for (const lang of ['en', 'de', 'it', 'pt', 'es', 'fr']) {
+  for (const lang of [...Object.keys(texts).filter((lang) => lang !== 'fr'), 'fr']) {
     await page.locator('.prefs .locale select').selectOption(lang)
     assert.equal(await page.locator('html').getAttribute('lang'), lang)
     await fits(780, 550)
@@ -401,7 +478,7 @@ try {
   }
   assert.deepEqual(
     await page.evaluate(() => Object.keys(JSON.parse(localStorage.preferences)).sort()),
-    ['artwork', 'language', 'minutes', 'pause', 'saveDemo', 'saveSteam', 'sort'],
+    ['artwork', 'autoUpdates', 'language', 'minutes', 'pause', 'saveDemo', 'saveSteam', 'sort'],
   )
   await page.evaluate(() => (window.missing = ['steam_api64.dll']))
   await click('Vérifier les fichiers')

@@ -1,12 +1,18 @@
 [package]
 name = "idle-master-desktop"
-version = "2.0.0-beta.1"
+version = "2.0.0-beta.2"
 edition = "2024"
 
 [dependencies]
 tauri = "2"
+semver = "1"
+reqwest = { version = "0.13", default-features = false, features = ["native-tls"] }
+tauri-plugin-opener = "2.7.3"
 serde_json = "1"
 zeroize = "1"
+
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["native-tls", "zip"] }
 
 [build-dependencies]
 tauri-build = "2"

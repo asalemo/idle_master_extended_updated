@@ -383,7 +383,8 @@ nav button.chosen:hover:enabled {
   color: #c6b7ff;
   box-shadow: inset 0 -3px var(--accent);
 }
-nav .attention {
+nav .attention,
+.account .attention {
   background: var(--warn);
 }
 .account {
@@ -573,9 +574,25 @@ nav .attention {
 .muted .rowLink {
   color: var(--dim);
 }
-.more {
+.pager {
   display: flex;
-  margin: 20px auto;
+  align-items: center;
+  gap: 4px;
+  color: var(--quiet);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.pager .quiet {
+  padding: 6px;
+  min-width: 32px;
+}
+.pager .refresh {
+  margin-left: 6px;
+}
+@media (max-width: 995px) {
+  .catalog > .heading {
+    flex-wrap: wrap;
+  }
 }
 .inspector:focus-visible {
   outline-offset: -3px;
@@ -674,6 +691,23 @@ dd {
 .report {
   max-width: 780px;
   margin: 0 auto;
+}
+.update-title {
+  margin: 28px 0 0;
+  font-size: 1.15rem;
+}
+.update-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.update-result:not(:empty) {
+  margin-top: 12px;
+}
+.update-result p {
+  color: var(--quiet);
 }
 .prefs h2 {
   font-size: 1.8rem;
